@@ -682,6 +682,20 @@ exports.fallbackRawTextPreservesCommentSyntax = function () {
     );
 };
 
+exports.fallbackRawTextDoesNotReconstructClosingTagAcrossTextNodes = async function () {
+  const document = domino.createDocument('');
+  const noscript = document.createElement('noscript');
+  noscript.appendChild(document.createTextNode('<!--</nosc'));
+  noscript.appendChild(document.createTextNode('ript <!--gate><script>alert("split_close")</script>'));
+  document.body.appendChild(noscript);
+
+  const html = document.serialize();
+  html.should.containEql('<!--&lt;/noscript');
+
+  const alerted = await alertFired(html);
+  alerted.should.equal(false, 'alert fired for split fallback closing tag: ' + html);
+};
+
 exports.fallbackRawTextPreservesCommentNodes = function () {
   const document = domino.createDocument('');
   const noscript = document.createElement('noscript');
