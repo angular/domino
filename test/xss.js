@@ -1742,3 +1742,51 @@ exports.fallbackRawTextChildElementMarkupIsPreserved = function () {
     .serialize()
     .should.equal('<noscript><img src="x"><div>hello</div></noscript>');
 };
+
+
+exports.rawTextElementContentInsideSelectIsEscaped = function () {
+  // A parser that drops raw-text elements inside <select> (Firefox, as of
+  // Firefox 132) re-reads their serialized content as live markup, while one
+  // that keeps them (Chromium) reads it as raw text. Element markup in the
+  // content is therefore escaped when a <select> ancestor exists, so that it
+  // is inert in both engine families.
+  const tags = ['iframe', 'xmp', 'noembed', 'noframes', 'noscript'];
+  for (const tag of tags) {
+    const document = domino.createDocument('');
+    const select = document.createElement('select');
+    const raw = document.createElement(tag);
+    const script = raw.appendChild(document.createElement('script'));
+    script.textContent = 'alert(1)';
+    select.appendChild(raw);
+    document.body.appendChild(select);
+
+    document.body.serialize().should.equal(
+      `<select><${tag}>&lt;script>alert(1)&lt;/script></${tag}></select>`);
+  }
+};
+
+exports.rawTextElementContentOutsideSelectIsPreserved = function () {
+  // The same elements outside a <select> keep their raw-text content
+  // verbatim: escaping there would corrupt legitimate fallback markup.
+  const document = domino.createDocument('');
+  const iframe = document.createElement('iframe');
+  const script = iframe.appendChild(document.createElement('script'));
+  script.textContent = 'alert(1)';
+  document.body.appendChild(iframe);
+
+  document.body.serialize().should.equal(
+    '<iframe><script>alert(1)</script></iframe>');
+};
+
+exports.rawTextElementContentInsideSelectIsInertWhenReParsed = async function () {
+  const document = domino.createDocument('');
+  const select = document.createElement('select');
+  const iframe = document.createElement('iframe');
+  const script = iframe.appendChild(document.createElement('script'));
+  script.textContent = 'alert(1)';
+  select.appendChild(iframe);
+  document.body.appendChild(select);
+
+  const html = document.serialize();
+  (await alertFired(html)).should.be.false('alert fired for: ' + html);
+};
