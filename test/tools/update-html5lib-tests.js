@@ -85,12 +85,31 @@ var list_tests = function() {
   return testfiles;
 };
 
+// The pinned html5lib-tests submodule predates the relaxed `<select>`
+// parsing of https://github.com/whatwg/html/pull/10548, so its reference
+// trees for `<select>` content no longer match the HTML standard. These
+// overrides replace the reference trees of the affected tests with the
+// trees the current standard produces, keyed by
+// `file|input|fragment|scripting`, so that regenerating this file stays
+// reproducible. They can be dropped once the submodule is updated past
+// the relaxation.
+var selectOverrides = JSON.parse(fs.readFileSync(
+  path.join(__dirname, 'relaxed-select-overrides.json'), 'utf8'));
+
+var applySelectOverrides = function(basename, tc) {
+  var key = basename + '.dat|' + tc.data + '|' +
+    (tc.fragment ? tc.fragment.name : '') + '|' + (tc.script || '');
+  var override = selectOverrides[key];
+  if (override) tc.document = override;
+  return tc;
+};
+
 var parse_test_file = function(filename) {
   var basename = path.basename(filename, '.dat');
   var cases = fs.readFileSync(filename, 'utf8').replace(/\n$/,'')
       .split(/\n\n(?=#data\n)/g);
   return cases.map(function(c) {
-    return twiddle_test(basename, parse_one_test(basename, c));
+    return applySelectOverrides(basename, twiddle_test(basename, parse_one_test(basename, c)));
   });
 };
 
