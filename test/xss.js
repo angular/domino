@@ -643,6 +643,123 @@ exports.iframeAncestorClosingTagEscaped = function () {
   return alertFired(reparsed).should.eventually.be.false('alert fired after normal HTML reparse for: ' + reparsed);
 };
 
+exports.selectIframeRawTextRemainsInert = function () {
+  const input = '<select><iframe><script>alert("select_iframe")</script></iframe></select>';
+  const document = domino.createDocument(input);
+  const select = document.getElementsByTagName('select')[0];
+  const iframe = document.getElementsByTagName('iframe')[0];
+
+  document.getElementsByTagName('iframe').length.should.equal(1);
+  (iframe.parentNode === select).should.be.true();
+  document.getElementsByTagName('script').length.should.equal(0);
+  iframe.textContent.should.equal('<script>alert("select_iframe")</script>');
+
+  // Pass the actual serialized SSR HTML to the browser: reparsing it
+  // through domino first would double-escape the iframe text.
+  const html = document.serialize();
+  return alertFired(html).should.eventually.be.false('alert fired for: ' + html);
+};
+
+exports.selectOptionPlaintextKeepsScriptInert = function () {
+  // Per the current HTML standard, <plaintext> inside <select> switches the
+  // tokenizer to the plaintext state, so the rest of the input is text.
+  const input = '<select><option><plaintext><script>alert(1)</script>';
+  const document = domino.createDocument(input);
+
+  document.getElementsByTagName('script').length.should.equal(0);
+  const plaintext = document.getElementsByTagName('plaintext')[0];
+  Boolean(plaintext).should.be.true('plaintext element exists');
+  plaintext.textContent.should.containEql('<script>alert(1)</script>');
+
+  const html = document.serialize();
+  return alertFired(html).should.eventually.be.false('alert fired for: ' + html);
+};
+
+exports.selectIsAScopeBoundary = function () {
+  // <select> is in the base scope boundary set (WHATWG HTML 13.2.4.2), so
+  // scope checks, implied end tags, and the adoption agency algorithm do
+  // not cross it.
+  {
+    // <hr> inside <select> neither closes the <select> nor the <p> outside.
+    const document = domino.createDocument(
+      '<p><select><option>1</option><hr><option>2</option></select></p>');
+    document.getElementsByTagName('select').length.should.equal(1);
+    document.getElementsByTagName('option').length.should.equal(2);
+    document.getElementsByTagName('hr').length.should.equal(1);
+    const hr = document.getElementsByTagName('hr')[0];
+    hr.parentNode.localName.should.equal('select');
+    const p = document.getElementsByTagName('p')[0];
+    p.contains(document.getElementsByTagName('select')[0]).should.be.true();
+  }
+  {
+    // A </div> end tag inside <select> is ignored instead of crossing it.
+    const document = domino.createDocument('<div><select></div><input>');
+    const div = document.getElementsByTagName('div')[0];
+    div.getElementsByTagName('select').length.should.equal(1);
+  }
+  {
+    // The adoption agency algorithm does not mutate across <select>.
+    const document = domino.createDocument('<b><select><i></b>');
+    document.getElementsByTagName('select').length.should.equal(1);
+    const select = document.getElementsByTagName('select')[0];
+    select.getElementsByTagName('i').length.should.equal(1);
+  }
+  {
+    // </body> inside <select> does not switch to after-body mode: the
+    // comment stays inside the <select> in the body, not after it.
+    const document = domino.createDocument('<select></body><!--c-->');
+    const select = document.getElementsByTagName('select')[0];
+    Boolean(select).should.be.true('select exists');
+    let last = select.lastChild;
+    Boolean(last).should.be.true('comment inside select');
+    last.nodeType.should.equal(8);
+    document.serialize().should.equal(
+      '<html><head></head><body><select><!--c--></select></body></html>');
+  }
+};
+
+exports.selectParsingShapeCoverage = function () {
+  {
+    // <select> inside <table> keeps its relaxed content model.
+    const document = domino.createDocument(
+      '<table><tr><td><select><option>1</option><hr></select></td></tr></table>');
+    const select = document.getElementsByTagName('select')[0];
+    Boolean(select).should.be.true('select exists in table cell');
+    select.getElementsByTagName('hr').length.should.equal(1);
+  }
+  {
+    // Outside a <select>, nested <input> and <hr> parse as usual.
+    const document = domino.createDocument('<div><input><hr></div>');
+    document.getElementsByTagName('input').length.should.equal(1);
+    document.getElementsByTagName('hr').length.should.equal(1);
+  }
+  {
+    // Inside a <select>, a second <select> start tag is ignored (the first
+    // stays open) per the current standard.
+    const document = domino.createDocument('<select><select><option>x</option></select>');
+    document.getElementsByTagName('select').length.should.equal(1);
+    document.getElementsByTagName('option').length.should.equal(1);
+  }
+  {
+    // <optgroup> inside a <select> nests options as usual.
+    const document = domino.createDocument('<select><optgroup><option>x</option></optgroup></select>');
+    document.getElementsByTagName('optgroup').length.should.equal(1);
+    document.getElementsByTagName('optgroup')[0]
+      .getElementsByTagName('option').length.should.equal(1);
+  }
+};
+
+exports.selectInnerHTMLFragmentParsing = function () {
+  // Fragment parsing with a <select> context uses the same relaxed content
+  // model, and nested <input> is ignored there rather than closing it.
+  const document = domino.createDocument('');
+  const select = document.createElement('select');
+  select.innerHTML = '<option>1</option><hr><option>2</option>';
+  select.getElementsByTagName('option').length.should.equal(2);
+  select.getElementsByTagName('hr').length.should.equal(1);
+  select.innerHTML.should.containEql('<hr>');
+};
+
 exports.noscriptAncestorClosingTagEscaped = function () {
   const document = domino.createDocument('');
   const div = document.createElement('div');
