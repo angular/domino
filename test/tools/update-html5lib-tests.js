@@ -197,7 +197,7 @@ var serialize_doc = function(filename, fragment, doc) {
     }
 
     var match = /--!?>/.exec(s.slice(index));
-    return match ? index + match.index + match[0].length : -1;
+    return match && match[0] === '-->' ? index + match.index + 3 : -1;
   };
   var escapeFallbackRawText = function(s, parentTag) {
     var result = '';
@@ -214,7 +214,7 @@ var serialize_doc = function(filename, fragment, doc) {
 
       var commentEnd = findCommentEnd(s, commentStart + 4);
       if (commentEnd === -1) {
-        result += escapeMatchingClosingTag(s.slice(commentStart), parentTag);
+        result += escape(s.slice(commentStart));
         break;
       }
 
