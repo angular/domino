@@ -13397,7 +13397,8 @@
             "html": true,
             "head": true,
             "body": true,
-            "select": true
+            "select": true,
+            "menuitem": true
           },
           "doctype": true
         },
@@ -13415,15 +13416,20 @@
                 "tag": "body",
                 "children": [
                   {
-                    "tag": "select"
+                    "tag": "select",
+                    "children": [
+                      {
+                        "tag": "menuitem"
+                      }
+                    ]
                   }
                 ]
               }
             ]
           }
         ],
-        "html": "<!DOCTYPE html><html><head></head><body><select></select></body></html>",
-        "noQuirksBodyHtml": "<select></select>"
+        "html": "<!DOCTYPE html><html><head></head><body><select><menuitem></menuitem></select></body></html>",
+        "noQuirksBodyHtml": "<select><menuitem></menuitem></select>"
       }
     },
     {
@@ -27137,6 +27143,7 @@
             "head": true,
             "body": true,
             "select": true,
+            "b": true,
             "option": true
           }
         },
@@ -27154,25 +27161,33 @@
                     "tag": "select",
                     "children": [
                       {
+                        "tag": "b",
+                        "children": [
+                          {
+                            "tag": "option"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "tag": "b",
+                    "children": [
+                      {
                         "tag": "option"
                       }
                     ]
                   },
                   {
-                    "tag": "option",
-                    "children": [
-                      {
-                        "text": "X"
-                      }
-                    ]
+                    "text": "X"
                   }
                 ]
               }
             ]
           }
         ],
-        "html": "<html><head></head><body><select><option></option></select><option>X</option></body></html>",
-        "noQuirksBodyHtml": "<select><option></option></select><option>X</option>"
+        "html": "<html><head></head><body><select><b><option></option></b></select><b><option></option></b>X</body></html>",
+        "noQuirksBodyHtml": "<select><b><option></option></b></select><b><option></option></b>X"
       }
     },
     {
@@ -31338,6 +31353,7 @@
             "head": true,
             "body": true,
             "select": true,
+            "b": true,
             "option": true
           }
         },
@@ -31355,20 +31371,30 @@
                     "tag": "select",
                     "children": [
                       {
-                        "tag": "option"
+                        "tag": "b",
+                        "children": [
+                          {
+                            "tag": "option"
+                          }
+                        ]
                       }
                     ]
                   },
                   {
-                    "tag": "option"
+                    "tag": "b",
+                    "children": [
+                      {
+                        "tag": "option"
+                      }
+                    ]
                   }
                 ]
               }
             ]
           }
         ],
-        "html": "<html><head></head><body><select><option></option></select><option></option></body></html>",
-        "noQuirksBodyHtml": "<select><option></option></select><option></option>"
+        "html": "<html><head></head><body><select><b><option></option></b></select><b><option></option></b></body></html>",
+        "noQuirksBodyHtml": "<select><b><option></option></b></select><b><option></option></b>"
       }
     },
     {
@@ -32494,49 +32520,8 @@
             "html": true,
             "head": true,
             "body": true,
-            "select": true
-          },
-          "doctype": true
-        },
-        "tree": [
-          {
-            "doctype": "html"
-          },
-          {
-            "tag": "html",
-            "children": [
-              {
-                "tag": "head"
-              },
-              {
-                "tag": "body",
-                "children": [
-                  {
-                    "tag": "select"
-                  }
-                ]
-              }
-            ]
-          }
-        ],
-        "html": "<!DOCTYPE html><html><head></head><body><select></select></body></html>",
-        "noQuirksBodyHtml": "<select></select>"
-      }
-    },
-    {
-      "data": "<!DOCTYPE html><body><select><option><svg></svg></option></select>",
-      "errors": [
-        "(1,42) unexpected-start-tag-in-select",
-        "(1,48) unexpected-end-tag-in-select"
-      ],
-      "document": {
-        "props": {
-          "tags": {
-            "html": true,
-            "head": true,
-            "body": true,
             "select": true,
-            "option": true
+            "svg svg": true
           },
           "doctype": true
         },
@@ -32557,7 +32542,8 @@
                     "tag": "select",
                     "children": [
                       {
-                        "tag": "option"
+                        "tag": "svg",
+                        "ns": "http://www.w3.org/2000/svg"
                       }
                     ]
                   }
@@ -32566,8 +32552,62 @@
             ]
           }
         ],
-        "html": "<!DOCTYPE html><html><head></head><body><select><option></option></select></body></html>",
-        "noQuirksBodyHtml": "<select><option></option></select>"
+        "html": "<!DOCTYPE html><html><head></head><body><select><svg></svg></select></body></html>",
+        "noQuirksBodyHtml": "<select><svg></svg></select>"
+      }
+    },
+    {
+      "data": "<!DOCTYPE html><body><select><option><svg></svg></option></select>",
+      "errors": [
+        "(1,42) unexpected-start-tag-in-select",
+        "(1,48) unexpected-end-tag-in-select"
+      ],
+      "document": {
+        "props": {
+          "tags": {
+            "html": true,
+            "head": true,
+            "body": true,
+            "select": true,
+            "option": true,
+            "svg svg": true
+          },
+          "doctype": true
+        },
+        "tree": [
+          {
+            "doctype": "html"
+          },
+          {
+            "tag": "html",
+            "children": [
+              {
+                "tag": "head"
+              },
+              {
+                "tag": "body",
+                "children": [
+                  {
+                    "tag": "select",
+                    "children": [
+                      {
+                        "tag": "option",
+                        "children": [
+                          {
+                            "tag": "svg",
+                            "ns": "http://www.w3.org/2000/svg"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "html": "<!DOCTYPE html><html><head></head><body><select><option><svg></svg></option></select></body></html>",
+        "noQuirksBodyHtml": "<select><option><svg></svg></option></select>"
       }
     },
     {
@@ -33440,6 +33480,8 @@
             "tr": true,
             "td": true,
             "select": true,
+            "svg svg": true,
+            "svg g": true,
             "p": true
           },
           "doctype": true
@@ -33473,7 +33515,36 @@
                                     "tag": "select",
                                     "children": [
                                       {
-                                        "text": "foobarbaz"
+                                        "tag": "svg",
+                                        "ns": "http://www.w3.org/2000/svg",
+                                        "children": [
+                                          {
+                                            "tag": "g",
+                                            "ns": "http://www.w3.org/2000/svg",
+                                            "children": [
+                                              {
+                                                "text": "foo"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "g",
+                                            "ns": "http://www.w3.org/2000/svg",
+                                            "children": [
+                                              {
+                                                "text": "bar"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "p",
+                                        "children": [
+                                          {
+                                            "text": "baz"
+                                          }
+                                        ]
                                       }
                                     ]
                                   }
@@ -33498,8 +33569,8 @@
             ]
           }
         ],
-        "html": "<!DOCTYPE html><html><head></head><body><table><tbody><tr><td><select>foobarbaz</select></td></tr></tbody></table><p>quux</p></body></html>",
-        "noQuirksBodyHtml": "<table><tbody><tr><td><select>foobarbaz</select></td></tr></tbody></table><p>quux</p>"
+        "html": "<!DOCTYPE html><html><head></head><body><table><tbody><tr><td><select><svg><g>foo</g><g>bar</g></svg><p>baz</p></select></td></tr></tbody></table><p>quux</p></body></html>",
+        "noQuirksBodyHtml": "<table><tbody><tr><td><select><svg><g>foo</g><g>bar</g><p>baz</p></svg></select></td></tr></tbody></table><p>quux</p>"
       }
     },
     {
@@ -33521,8 +33592,10 @@
             "head": true,
             "body": true,
             "select": true,
-            "table": true,
-            "p": true
+            "svg svg": true,
+            "svg g": true,
+            "p": true,
+            "table": true
           },
           "doctype": true
         },
@@ -33543,7 +33616,36 @@
                     "tag": "select",
                     "children": [
                       {
-                        "text": "foobarbaz"
+                        "tag": "svg",
+                        "ns": "http://www.w3.org/2000/svg",
+                        "children": [
+                          {
+                            "tag": "g",
+                            "ns": "http://www.w3.org/2000/svg",
+                            "children": [
+                              {
+                                "text": "foo"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "g",
+                            "ns": "http://www.w3.org/2000/svg",
+                            "children": [
+                              {
+                                "text": "bar"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "p",
+                        "children": [
+                          {
+                            "text": "baz"
+                          }
+                        ]
                       }
                     ]
                   },
@@ -33563,8 +33665,8 @@
             ]
           }
         ],
-        "html": "<!DOCTYPE html><html><head></head><body><select>foobarbaz</select><table></table><p>quux</p></body></html>",
-        "noQuirksBodyHtml": "<select>foobarbaz</select><table></table><p>quux</p>"
+        "html": "<!DOCTYPE html><html><head></head><body><select><svg><g>foo</g><g>bar</g></svg><p>baz</p></select><table></table><p>quux</p></body></html>",
+        "noQuirksBodyHtml": "<select><svg><g>foo</g><g>bar</g><p>baz</p></svg></select><table></table><p>quux</p>"
       }
     },
     {
@@ -71380,18 +71482,20 @@
                 "tag": "body",
                 "children": [
                   {
-                    "tag": "select"
-                  },
-                  {
-                    "tag": "keygen"
+                    "tag": "select",
+                    "children": [
+                      {
+                        "tag": "keygen"
+                      }
+                    ]
                   }
                 ]
               }
             ]
           }
         ],
-        "html": "<html><head></head><body><select></select><keygen></body></html>",
-        "noQuirksBodyHtml": "<select></select><keygen>"
+        "html": "<html><head></head><body><select><keygen></select></body></html>",
+        "noQuirksBodyHtml": "<select><keygen></select>"
       }
     }
   ],
@@ -72056,49 +72160,8 @@
             "html": true,
             "head": true,
             "body": true,
-            "select": true
-          },
-          "doctype": true
-        },
-        "tree": [
-          {
-            "doctype": "html"
-          },
-          {
-            "tag": "html",
-            "children": [
-              {
-                "tag": "head"
-              },
-              {
-                "tag": "body",
-                "children": [
-                  {
-                    "tag": "select"
-                  }
-                ]
-              }
-            ]
-          }
-        ],
-        "html": "<!DOCTYPE html><html><head></head><body><select></select></body></html>",
-        "noQuirksBodyHtml": "<select></select>"
-      }
-    },
-    {
-      "data": "<!DOCTYPE html><body><select><option><math></math></option></select>",
-      "errors": [
-        "(1,43) unexpected-start-tag-in-select",
-        "(1,50) unexpected-end-tag-in-select"
-      ],
-      "document": {
-        "props": {
-          "tags": {
-            "html": true,
-            "head": true,
-            "body": true,
             "select": true,
-            "option": true
+            "math math": true
           },
           "doctype": true
         },
@@ -72119,7 +72182,8 @@
                     "tag": "select",
                     "children": [
                       {
-                        "tag": "option"
+                        "tag": "math",
+                        "ns": "http://www.w3.org/1998/Math/MathML"
                       }
                     ]
                   }
@@ -72128,8 +72192,62 @@
             ]
           }
         ],
-        "html": "<!DOCTYPE html><html><head></head><body><select><option></option></select></body></html>",
-        "noQuirksBodyHtml": "<select><option></option></select>"
+        "html": "<!DOCTYPE html><html><head></head><body><select><math></math></select></body></html>",
+        "noQuirksBodyHtml": "<select><math></math></select>"
+      }
+    },
+    {
+      "data": "<!DOCTYPE html><body><select><option><math></math></option></select>",
+      "errors": [
+        "(1,43) unexpected-start-tag-in-select",
+        "(1,50) unexpected-end-tag-in-select"
+      ],
+      "document": {
+        "props": {
+          "tags": {
+            "html": true,
+            "head": true,
+            "body": true,
+            "select": true,
+            "option": true,
+            "math math": true
+          },
+          "doctype": true
+        },
+        "tree": [
+          {
+            "doctype": "html"
+          },
+          {
+            "tag": "html",
+            "children": [
+              {
+                "tag": "head"
+              },
+              {
+                "tag": "body",
+                "children": [
+                  {
+                    "tag": "select",
+                    "children": [
+                      {
+                        "tag": "option",
+                        "children": [
+                          {
+                            "tag": "math",
+                            "ns": "http://www.w3.org/1998/Math/MathML"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "html": "<!DOCTYPE html><html><head></head><body><select><option><math></math></option></select></body></html>",
+        "noQuirksBodyHtml": "<select><option><math></math></option></select>"
       }
     },
     {
@@ -73029,6 +73147,8 @@
             "tr": true,
             "td": true,
             "select": true,
+            "math math": true,
+            "math mi": true,
             "p": true
           },
           "doctype": true
@@ -73062,7 +73182,36 @@
                                     "tag": "select",
                                     "children": [
                                       {
-                                        "text": "foobarbaz"
+                                        "tag": "math",
+                                        "ns": "http://www.w3.org/1998/Math/MathML",
+                                        "children": [
+                                          {
+                                            "tag": "mi",
+                                            "ns": "http://www.w3.org/1998/Math/MathML",
+                                            "children": [
+                                              {
+                                                "text": "foo"
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "tag": "mi",
+                                            "ns": "http://www.w3.org/1998/Math/MathML",
+                                            "children": [
+                                              {
+                                                "text": "bar"
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "tag": "p",
+                                        "children": [
+                                          {
+                                            "text": "baz"
+                                          }
+                                        ]
                                       }
                                     ]
                                   }
@@ -73087,8 +73236,8 @@
             ]
           }
         ],
-        "html": "<!DOCTYPE html><html><head></head><body><table><tbody><tr><td><select>foobarbaz</select></td></tr></tbody></table><p>quux</p></body></html>",
-        "noQuirksBodyHtml": "<table><tbody><tr><td><select>foobarbaz</select></td></tr></tbody></table><p>quux</p>"
+        "html": "<!DOCTYPE html><html><head></head><body><table><tbody><tr><td><select><math><mi>foo</mi><mi>bar</mi></math><p>baz</p></select></td></tr></tbody></table><p>quux</p></body></html>",
+        "noQuirksBodyHtml": "<table><tbody><tr><td><select><math><mi>foo</mi><mi>bar</mi><p>baz</p></math></select></td></tr></tbody></table><p>quux</p>"
       }
     },
     {
@@ -73110,8 +73259,10 @@
             "head": true,
             "body": true,
             "select": true,
-            "table": true,
-            "p": true
+            "math math": true,
+            "math mi": true,
+            "p": true,
+            "table": true
           },
           "doctype": true
         },
@@ -73132,7 +73283,36 @@
                     "tag": "select",
                     "children": [
                       {
-                        "text": "foobarbaz"
+                        "tag": "math",
+                        "ns": "http://www.w3.org/1998/Math/MathML",
+                        "children": [
+                          {
+                            "tag": "mi",
+                            "ns": "http://www.w3.org/1998/Math/MathML",
+                            "children": [
+                              {
+                                "text": "foo"
+                              }
+                            ]
+                          },
+                          {
+                            "tag": "mi",
+                            "ns": "http://www.w3.org/1998/Math/MathML",
+                            "children": [
+                              {
+                                "text": "bar"
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "tag": "p",
+                        "children": [
+                          {
+                            "text": "baz"
+                          }
+                        ]
                       }
                     ]
                   },
@@ -73152,8 +73332,8 @@
             ]
           }
         ],
-        "html": "<!DOCTYPE html><html><head></head><body><select>foobarbaz</select><table></table><p>quux</p></body></html>",
-        "noQuirksBodyHtml": "<select>foobarbaz</select><table></table><p>quux</p>"
+        "html": "<!DOCTYPE html><html><head></head><body><select><math><mi>foo</mi><mi>bar</mi></math><p>baz</p></select><table></table><p>quux</p></body></html>",
+        "noQuirksBodyHtml": "<select><math><mi>foo</mi><mi>bar</mi><p>baz</p></math></select><table></table><p>quux</p>"
       }
     },
     {
@@ -75855,15 +76035,19 @@
       "document": {
         "props": {
           "tags": {
+            "keygen": true,
             "option": true
           }
         },
         "tree": [
           {
+            "tag": "keygen"
+          },
+          {
             "tag": "option"
           }
         ],
-        "html": "<option></option>",
+        "html": "<keygen><option></option>",
         "noQuirksBodyHtml": "<keygen><option></option>"
       }
     },
@@ -75878,15 +76062,20 @@
       "document": {
         "props": {
           "tags": {
-            "option": true
+            "textarea": true
           }
         },
         "tree": [
           {
-            "tag": "option"
+            "tag": "textarea",
+            "children": [
+              {
+                "text": "<option>"
+              }
+            ]
           }
         ],
-        "html": "<option></option>",
+        "html": "<textarea>&lt;option&gt;</textarea>",
         "noQuirksBodyHtml": "<textarea>&lt;option&gt;</textarea>"
       }
     },
@@ -80521,15 +80710,21 @@
       "document": {
         "props": {
           "tags": {
-            "option": true
+            "option": true,
+            "xh<optgroup": true
           }
         },
         "tree": [
           {
-            "tag": "option"
+            "tag": "option",
+            "children": [
+              {
+                "tag": "xh<optgroup"
+              }
+            ]
           }
         ],
-        "html": "<option></option>",
+        "html": "<option><xh<optgroup></xh<optgroup></option>",
         "noQuirksBodyHtml": "<option><xh<optgroup></xh<optgroup></option>"
       }
     },
