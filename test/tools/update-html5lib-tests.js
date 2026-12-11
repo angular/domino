@@ -90,17 +90,28 @@ var list_tests = function() {
 // trees for `<select>` content no longer match the HTML standard. These
 // overrides replace the reference trees of the affected tests with the
 // trees the current standard produces, keyed by
-// `file|input|fragment|scripting`, so that regenerating this file stays
-// reproducible. They can be dropped once the submodule is updated past
-// the relaxation.
+// `file|input|fragment ns + name|scripting`, so that regenerating this file
+// stays reproducible. They can be dropped once the submodule is updated
+// past the relaxation.
 var selectOverrides = JSON.parse(fs.readFileSync(
   path.join(__dirname, 'relaxed-select-overrides.json'), 'utf8'));
+var usedSelectOverrides = Object.create(null);
 
+// Overrides only the reference tree (props/tree/html) and runs before
+// twiddle_test(), so that noQuirksBodyHtml is always computed by
+// twiddle_test() instead of being frozen into the overrides.
 var applySelectOverrides = function(basename, tc) {
   var key = basename + '.dat|' + tc.data + '|' +
-    (tc.fragment ? tc.fragment.name : '') + '|' + (tc.script || '');
-  var override = selectOverrides[key];
-  if (override) tc.document = override;
+    (tc.fragment ? tc.fragment.name +
+      (tc.fragment.ns !== undefined ? ' ' + tc.fragment.ns : '') : '') +
+    '|' + (tc.script || '');
+  if (Object.prototype.hasOwnProperty.call(selectOverrides, key)) {
+    var override = selectOverrides[key];
+    tc.document.props = override.props;
+    tc.document.tree = override.tree;
+    tc.document.html = override.html;
+    usedSelectOverrides[key] = true;
+  }
   return tc;
 };
 
@@ -109,7 +120,7 @@ var parse_test_file = function(filename) {
   var cases = fs.readFileSync(filename, 'utf8').replace(/\n$/,'')
       .split(/\n\n(?=#data\n)/g);
   return cases.map(function(c) {
-    return applySelectOverrides(basename, twiddle_test(basename, parse_one_test(basename, c)));
+    return twiddle_test(basename, applySelectOverrides(basename, parse_one_test(basename, c)));
   });
 };
 
@@ -187,10 +198,12 @@ var serialize_doc = function(filename, fragment, doc) {
     });
   };
   var escapeAttr = function(s) {
-    return s.replace(/[&"\u00A0]/g, function(c) {
+    return s.replace(/[&"<>\u00A0]/g, function(c) {
       switch(c) {
       case '&': return '&amp;';
       case '"': return '&quot;';
+      case '<': return '&lt;';
+      case '>': return '&gt;';
       case '\u00A0': return '&nbsp;';
       }
     });
@@ -442,6 +455,13 @@ var result = list_tests().reduce(function(result, filename){
   result[path.basename(filename)] = parse_test_file(filename);
   return result;
 }, {});
+// Overrides that no longer match any test (for example after a submodule
+// bump) must be dropped, so that they can't silently freeze stale trees.
+Object.keys(selectOverrides).forEach(function(key) {
+  if (!usedSelectOverrides[key]) {
+    throw new Error('Unused relaxed-select override: ' + key);
+  }
+});
 //console.log(JSON.stringify(result, null, 2));
 if (process.argv[2]) {
   fs.writeFileSync(process.argv[2], JSON.stringify(result, null, 2), 'utf8');

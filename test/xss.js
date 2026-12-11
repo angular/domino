@@ -696,6 +696,13 @@ exports.selectIsAScopeBoundary = function () {
     const document = domino.createDocument('<div><select></div><input>');
     const div = document.getElementsByTagName('div')[0];
     div.getElementsByTagName('select').length.should.equal(1);
+    // The <input> start tag closed the <select> and ended up as its
+    // sibling under the <div>, not inside it.
+    const input = document.getElementsByTagName('input')[0];
+    Boolean(input).should.be.true('input exists');
+    (input.parentNode === div).should.be.true('input is a sibling of select');
+    document.getElementsByTagName('select')[0]
+      .getElementsByTagName('input').length.should.equal(0);
   }
   {
     // The adoption agency algorithm does not mutate across <select>.
@@ -703,6 +710,10 @@ exports.selectIsAScopeBoundary = function () {
     document.getElementsByTagName('select').length.should.equal(1);
     const select = document.getElementsByTagName('select')[0];
     select.getElementsByTagName('i').length.should.equal(1);
+    // The <b> stays open around the <select> and the <i> stays inside it:
+    // nothing is closed or reparented across the scope boundary.
+    document.serialize().should.equal(
+      '<html><head></head><body><b><select><i></i></select></b></body></html>');
   }
   {
     // </body> inside <select> does not switch to after-body mode: the
@@ -734,11 +745,17 @@ exports.selectParsingShapeCoverage = function () {
     document.getElementsByTagName('hr').length.should.equal(1);
   }
   {
-    // Inside a <select>, a second <select> start tag is ignored (the first
-    // stays open) per the current standard.
+    // A second <select> start tag while one is in scope is a parse error
+    // and closes the outer one: elements are popped until a select has
+    // been popped, so the <option> after it ends up outside the select.
     const document = domino.createDocument('<select><select><option>x</option></select>');
     document.getElementsByTagName('select').length.should.equal(1);
     document.getElementsByTagName('option').length.should.equal(1);
+    const select = document.getElementsByTagName('select')[0];
+    const option = document.getElementsByTagName('option')[0];
+    select.getElementsByTagName('option').length.should.equal(0);
+    document.serialize().should.equal(
+      '<html><head></head><body><select></select><option>x</option></body></html>');
   }
   {
     // <optgroup> inside a <select> nests options as usual.
@@ -758,6 +775,69 @@ exports.selectInnerHTMLFragmentParsing = function () {
   select.getElementsByTagName('option').length.should.equal(2);
   select.getElementsByTagName('hr').length.should.equal(1);
   select.innerHTML.should.containEql('<hr>');
+
+  // In the select fragment case, input and nested select start tags are
+  // ignored. Inputs inside template contents are ignored as well: the
+  // fragment-case check happens before template contents are considered.
+  select.innerHTML = '<input><option>x</option>';
+  select.innerHTML.should.equal('<option>x</option>');
+  select.innerHTML = '<select><option>x</option></select>';
+  select.innerHTML.should.equal('<option>x</option>');
+  select.innerHTML = '<template><input></template>';
+  select.innerHTML.should.equal('<template></template>');
+};
+
+exports.selectInputStartTagCoverage = function () {
+  {
+    // Outside the select fragment case, <input> closes an open select and is
+    // inserted after it, including for type=hidden.
+    const document = domino.createDocument('<select><input>');
+    document.serialize().should.equal(
+      '<html><head></head><body><select></select><input></body></html>');
+    const hidden = domino.createDocument('<select><input type="hidden">');
+    hidden.serialize().should.equal(
+      '<html><head></head><body><select></select><input type="hidden"></body></html>');
+  }
+  {
+    // Formatting elements are reconstructed around the input after the open
+    // select is closed.
+    const document = domino.createDocument('<select><b><input>');
+    document.serialize().should.equal(
+      '<html><head></head><body><select><b></b></select><b><input></b></body></html>');
+  }
+  {
+    // Template contents inside a full-document select are parsed normally:
+    // the input neither closes the outer select nor is dropped.
+    const document = domino.createDocument('<select><template><input></template></select>');
+    document.serialize().should.equal(
+      '<html><head></head><body><select><template><input></template></select></body></html>');
+  }
+  {
+    // New option, optgroup, and hr start tags close the corresponding
+    // implied end tags without closing the select.
+    const options = domino.createDocument('<select><option>1<option>2');
+    options.serialize().should.equal(
+      '<html><head></head><body><select><option>1</option><option>2</option></select></body></html>');
+    const groups = domino.createDocument('<select><optgroup><option>1<optgroup><option>2');
+    groups.serialize().should.equal(
+      '<html><head></head><body><select><optgroup><option>1</option></optgroup><optgroup><option>2</option></optgroup></select></body></html>');
+    const hr = domino.createDocument('<select><option>1<hr><option>2');
+    hr.serialize().should.equal(
+      '<html><head></head><body><select><option>1</option><hr><option>2</option></select></body></html>');
+  }
+  {
+    // SVG desc is an integration point and an in-scope boundary, so the
+    // nested HTML select there does not close the outer HTML select.
+    const document = domino.createDocument('<select><svg><desc><select><option>x</option>');
+    document.serialize().should.equal(
+      '<html><head></head><body><select><svg><desc><select><option>x</option></select></desc></svg></select></body></html>');
+    const htmlSelect = document.getElementsByTagName('select')[0];
+    htmlSelect.namespaceURI.should.equal('http://www.w3.org/1999/xhtml');
+    const nestedSelect = htmlSelect.getElementsByTagName('select')[0];
+    nestedSelect.namespaceURI.should.equal('http://www.w3.org/1999/xhtml');
+    nestedSelect.parentNode.localName.should.equal('desc');
+    nestedSelect.getElementsByTagName('option').length.should.equal(1);
+  }
 };
 
 exports.noscriptAncestorClosingTagEscaped = function () {
