@@ -696,6 +696,13 @@ exports.selectIsAScopeBoundary = function () {
     const document = domino.createDocument('<div><select></div><input>');
     const div = document.getElementsByTagName('div')[0];
     div.getElementsByTagName('select').length.should.equal(1);
+    // The <input> start tag closed the <select> and ended up as its
+    // sibling under the <div>, not inside it.
+    const input = document.getElementsByTagName('input')[0];
+    Boolean(input).should.be.true('input exists');
+    (input.parentNode === div).should.be.true('input is a sibling of select');
+    document.getElementsByTagName('select')[0]
+      .getElementsByTagName('input').length.should.equal(0);
   }
   {
     // The adoption agency algorithm does not mutate across <select>.
@@ -703,6 +710,10 @@ exports.selectIsAScopeBoundary = function () {
     document.getElementsByTagName('select').length.should.equal(1);
     const select = document.getElementsByTagName('select')[0];
     select.getElementsByTagName('i').length.should.equal(1);
+    // The <b> stays open around the <select> and the <i> stays inside it:
+    // nothing is closed or reparented across the scope boundary.
+    document.serialize().should.equal(
+      '<html><head></head><body><b><select><i></i></select></b></body></html>');
   }
   {
     // </body> inside <select> does not switch to after-body mode: the
@@ -734,11 +745,17 @@ exports.selectParsingShapeCoverage = function () {
     document.getElementsByTagName('hr').length.should.equal(1);
   }
   {
-    // Inside a <select>, a second <select> start tag is ignored (the first
-    // stays open) per the current standard.
+    // A second <select> start tag while one is in scope is a parse error
+    // and closes the outer one: elements are popped until a select has
+    // been popped, so the <option> after it ends up outside the select.
     const document = domino.createDocument('<select><select><option>x</option></select>');
     document.getElementsByTagName('select').length.should.equal(1);
     document.getElementsByTagName('option').length.should.equal(1);
+    const select = document.getElementsByTagName('select')[0];
+    const option = document.getElementsByTagName('option')[0];
+    select.getElementsByTagName('option').length.should.equal(0);
+    document.serialize().should.equal(
+      '<html><head></head><body><select></select><option>x</option></body></html>');
   }
   {
     // <optgroup> inside a <select> nests options as usual.

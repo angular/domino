@@ -8293,7 +8293,8 @@
             "head": true,
             "body": true,
             "div": true
-          }
+          },
+          "escaped": true
         },
         "tree": [
           {
@@ -8310,7 +8311,8 @@
                     "attrs": [
                       {
                         "name": "bar",
-                        "value": "ZZ>YY"
+                        "value": "ZZ>YY",
+                        "escaped": true
                       }
                     ]
                   }
@@ -8320,7 +8322,7 @@
           }
         ],
         "html": "<html><head></head><body><div bar=\"ZZ&gt;YY\"></div></body></html>",
-        "noQuirksBodyHtml": "<div bar=\"ZZ>YY\"></div>"
+        "noQuirksBodyHtml": "<div bar=\"ZZ&gt;YY\"></div>"
       }
     },
     {
@@ -8689,7 +8691,8 @@
             "head": true,
             "body": true,
             "div": true
-          }
+          },
+          "escaped": true
         },
         "tree": [
           {
@@ -8706,7 +8709,8 @@
                     "attrs": [
                       {
                         "name": "bar",
-                        "value": "ZZ> YY"
+                        "value": "ZZ> YY",
+                        "escaped": true
                       }
                     ]
                   }
@@ -8716,7 +8720,7 @@
           }
         ],
         "html": "<html><head></head><body><div bar=\"ZZ&gt; YY\"></div></body></html>",
-        "noQuirksBodyHtml": "<div bar=\"ZZ> YY\"></div>"
+        "noQuirksBodyHtml": "<div bar=\"ZZ&gt; YY\"></div>"
       }
     },
     {
@@ -8732,7 +8736,8 @@
             "head": true,
             "body": true,
             "div": true
-          }
+          },
+          "escaped": true
         },
         "tree": [
           {
@@ -8749,7 +8754,8 @@
                     "attrs": [
                       {
                         "name": "bar",
-                        "value": "ZZ>"
+                        "value": "ZZ>",
+                        "escaped": true
                       }
                     ]
                   }
@@ -8759,7 +8765,7 @@
           }
         ],
         "html": "<html><head></head><body><div bar=\"ZZ&gt;\"></div></body></html>",
-        "noQuirksBodyHtml": "<div bar=\"ZZ>\"></div>"
+        "noQuirksBodyHtml": "<div bar=\"ZZ&gt;\"></div>"
       }
     },
     {
@@ -8775,7 +8781,8 @@
             "head": true,
             "body": true,
             "div": true
-          }
+          },
+          "escaped": true
         },
         "tree": [
           {
@@ -8792,7 +8799,8 @@
                     "attrs": [
                       {
                         "name": "bar",
-                        "value": "ZZ>"
+                        "value": "ZZ>",
+                        "escaped": true
                       }
                     ]
                   }
@@ -8802,7 +8810,7 @@
           }
         ],
         "html": "<html><head></head><body><div bar=\"ZZ&gt;\"></div></body></html>",
-        "noQuirksBodyHtml": "<div bar=\"ZZ>\"></div>"
+        "noQuirksBodyHtml": "<div bar=\"ZZ&gt;\"></div>"
       }
     },
     {
@@ -8818,7 +8826,8 @@
             "head": true,
             "body": true,
             "div": true
-          }
+          },
+          "escaped": true
         },
         "tree": [
           {
@@ -8835,7 +8844,8 @@
                     "attrs": [
                       {
                         "name": "bar",
-                        "value": "ZZ>"
+                        "value": "ZZ>",
+                        "escaped": true
                       }
                     ]
                   }
@@ -8845,7 +8855,7 @@
           }
         ],
         "html": "<html><head></head><body><div bar=\"ZZ&gt;\"></div></body></html>",
-        "noQuirksBodyHtml": "<div bar=\"ZZ>\"></div>"
+        "noQuirksBodyHtml": "<div bar=\"ZZ&gt;\"></div>"
       }
     },
     {
@@ -43465,7 +43475,7 @@
           }
         ],
         "html": "<!DOCTYPE html><html><head><noscript><!--<noscript></noscript></head><body>--&gt;</body></html>",
-        "noQuirksBodyHtml": "<noscript><!--<noscript></noscript>--></noscript>"
+        "noQuirksBodyHtml": "<noscript><!--<noscript>&lt;/noscript>--></noscript>"
       }
     },
     {
@@ -43510,7 +43520,7 @@
           }
         ],
         "html": "<!DOCTYPE html><html><head><noscript><!--<noscript></noscript>--></noscript></head><body></body></html>",
-        "noQuirksBodyHtml": "<noscript><!--<noscript></noscript>--></noscript>"
+        "noQuirksBodyHtml": "<noscript><!--<noscript>&lt;/noscript>--></noscript>"
       }
     },
     {
@@ -43570,7 +43580,7 @@
           }
         ],
         "html": "<!DOCTYPE html><html><head><noscript><!--</noscript></head><body>X<noscript>--&gt;</noscript></body></html>",
-        "noQuirksBodyHtml": "<noscript><!--</noscript>X<noscript>--></noscript>"
+        "noQuirksBodyHtml": "<noscript><!--&lt;/noscript>X<noscript>--></noscript>"
       }
     },
     {
@@ -43615,7 +43625,7 @@
           }
         ],
         "html": "<!DOCTYPE html><html><head><noscript><!--</noscript>X<noscript>--></noscript></head><body></body></html>",
-        "noQuirksBodyHtml": "<noscript><!--</noscript>X<noscript>--></noscript>"
+        "noQuirksBodyHtml": "<noscript><!--&lt;/noscript>X<noscript>--></noscript>"
       }
     },
     {
@@ -47889,7 +47899,7 @@
           }
         ],
         "html": "<html><head><noscript><!--<noscript></noscript></head><body>--&gt;</body></html>",
-        "noQuirksBodyHtml": "<noscript><!--<noscript></noscript>--></noscript>"
+        "noQuirksBodyHtml": "<noscript><!--<noscript>&lt;/noscript>--></noscript>"
       }
     },
     {
@@ -47932,7 +47942,7 @@
           }
         ],
         "html": "<html><head><noscript><!--<noscript></noscript>--></noscript></head><body></body></html>",
-        "noQuirksBodyHtml": "<noscript><!--<noscript></noscript>--></noscript>"
+        "noQuirksBodyHtml": "<noscript><!--<noscript>&lt;/noscript>--></noscript>"
       }
     },
     {
@@ -47990,7 +48000,7 @@
           }
         ],
         "html": "<html><head><noscript><!--</noscript></head><body>X<noscript>--&gt;</noscript></body></html>",
-        "noQuirksBodyHtml": "<noscript><!--</noscript>X<noscript>--></noscript>"
+        "noQuirksBodyHtml": "<noscript><!--&lt;/noscript>X<noscript>--></noscript>"
       }
     },
     {
@@ -48033,7 +48043,7 @@
           }
         ],
         "html": "<html><head><noscript><!--</noscript>X<noscript>--></noscript></head><body></body></html>",
-        "noQuirksBodyHtml": "<noscript><!--</noscript>X<noscript>--></noscript>"
+        "noQuirksBodyHtml": "<noscript><!--&lt;/noscript>X<noscript>--></noscript>"
       }
     },
     {
@@ -67910,7 +67920,7 @@
           }
         ],
         "html": "<html><head><noscript><!--</noscript></head><body>--&gt;</body></html>",
-        "noQuirksBodyHtml": "<noscript><!--</noscript>--></noscript>"
+        "noQuirksBodyHtml": "<noscript><!--&lt;/noscript>--></noscript>"
       }
     },
     {
@@ -67953,7 +67963,7 @@
           }
         ],
         "html": "<html><head><noscript><!--</noscript>--></noscript></head><body></body></html>",
-        "noQuirksBodyHtml": "<noscript><!--</noscript>--></noscript>"
+        "noQuirksBodyHtml": "<noscript><!--&lt;/noscript>--></noscript>"
       }
     }
   ],
