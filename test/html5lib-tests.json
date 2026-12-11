@@ -8293,7 +8293,8 @@
             "head": true,
             "body": true,
             "div": true
-          }
+          },
+          "escaped": true
         },
         "tree": [
           {
@@ -8310,7 +8311,8 @@
                     "attrs": [
                       {
                         "name": "bar",
-                        "value": "ZZ>YY"
+                        "value": "ZZ>YY",
+                        "escaped": true
                       }
                     ]
                   }
@@ -8320,7 +8322,7 @@
           }
         ],
         "html": "<html><head></head><body><div bar=\"ZZ&gt;YY\"></div></body></html>",
-        "noQuirksBodyHtml": "<div bar=\"ZZ>YY\"></div>"
+        "noQuirksBodyHtml": "<div bar=\"ZZ&gt;YY\"></div>"
       }
     },
     {
@@ -8689,7 +8691,8 @@
             "head": true,
             "body": true,
             "div": true
-          }
+          },
+          "escaped": true
         },
         "tree": [
           {
@@ -8706,7 +8709,8 @@
                     "attrs": [
                       {
                         "name": "bar",
-                        "value": "ZZ> YY"
+                        "value": "ZZ> YY",
+                        "escaped": true
                       }
                     ]
                   }
@@ -8716,7 +8720,7 @@
           }
         ],
         "html": "<html><head></head><body><div bar=\"ZZ&gt; YY\"></div></body></html>",
-        "noQuirksBodyHtml": "<div bar=\"ZZ> YY\"></div>"
+        "noQuirksBodyHtml": "<div bar=\"ZZ&gt; YY\"></div>"
       }
     },
     {
@@ -8732,7 +8736,8 @@
             "head": true,
             "body": true,
             "div": true
-          }
+          },
+          "escaped": true
         },
         "tree": [
           {
@@ -8749,7 +8754,8 @@
                     "attrs": [
                       {
                         "name": "bar",
-                        "value": "ZZ>"
+                        "value": "ZZ>",
+                        "escaped": true
                       }
                     ]
                   }
@@ -8759,7 +8765,7 @@
           }
         ],
         "html": "<html><head></head><body><div bar=\"ZZ&gt;\"></div></body></html>",
-        "noQuirksBodyHtml": "<div bar=\"ZZ>\"></div>"
+        "noQuirksBodyHtml": "<div bar=\"ZZ&gt;\"></div>"
       }
     },
     {
@@ -8775,7 +8781,8 @@
             "head": true,
             "body": true,
             "div": true
-          }
+          },
+          "escaped": true
         },
         "tree": [
           {
@@ -8792,7 +8799,8 @@
                     "attrs": [
                       {
                         "name": "bar",
-                        "value": "ZZ>"
+                        "value": "ZZ>",
+                        "escaped": true
                       }
                     ]
                   }
@@ -8802,7 +8810,7 @@
           }
         ],
         "html": "<html><head></head><body><div bar=\"ZZ&gt;\"></div></body></html>",
-        "noQuirksBodyHtml": "<div bar=\"ZZ>\"></div>"
+        "noQuirksBodyHtml": "<div bar=\"ZZ&gt;\"></div>"
       }
     },
     {
@@ -8818,7 +8826,8 @@
             "head": true,
             "body": true,
             "div": true
-          }
+          },
+          "escaped": true
         },
         "tree": [
           {
@@ -8835,7 +8844,8 @@
                     "attrs": [
                       {
                         "name": "bar",
-                        "value": "ZZ>"
+                        "value": "ZZ>",
+                        "escaped": true
                       }
                     ]
                   }
@@ -8845,7 +8855,7 @@
           }
         ],
         "html": "<html><head></head><body><div bar=\"ZZ&gt;\"></div></body></html>",
-        "noQuirksBodyHtml": "<div bar=\"ZZ>\"></div>"
+        "noQuirksBodyHtml": "<div bar=\"ZZ&gt;\"></div>"
       }
     },
     {
@@ -14405,7 +14415,7 @@
           }
         ],
         "html": "<html><head><noscript><!--foo--></noscript></head><body></body></html>",
-        "noQuirksBodyHtml": "<noscript><noscript class=\"foo\"><!--foo--></noscript></noscript>"
+        "noQuirksBodyHtml": "<noscript><noscript class=\"foo\"><!--foo-->&lt;/noscript></noscript>"
       }
     },
     {
@@ -17725,8 +17735,8 @@
             ]
           }
         ],
-        "html": "<html><head></head><body>FOO<script type=\"text/plain\">&lt;/scriptx>BAR</script></body></html>",
-        "noQuirksBodyHtml": "FOO<script type=\"text/plain\">&lt;/scriptx>BAR</script>"
+        "html": "<html><head></head><body>FOO<script type=\"text/plain\"></scriptx>BAR</script></body></html>",
+        "noQuirksBodyHtml": "FOO<script type=\"text/plain\"></scriptx>BAR</script>"
       }
     },
     {
@@ -39816,8 +39826,8 @@
             ]
           }
         ],
-        "html": "<!DOCTYPE html><html><head><script>&lt;/SCRIPT</script></head><body></body></html>",
-        "noQuirksBodyHtml": "<script>&lt;/SCRIPT</script>"
+        "html": "<!DOCTYPE html><html><head><script></SCRIPT</script></head><body></body></html>",
+        "noQuirksBodyHtml": "<script></SCRIPT</script>"
       }
     },
     {
@@ -40139,8 +40149,8 @@
             ]
           }
         ],
-        "html": "<!DOCTYPE html><html><head><script>&lt;/script</script></head><body></body></html>",
-        "noQuirksBodyHtml": "<script>&lt;/script</script>"
+        "html": "<!DOCTYPE html><html><head><script></script</script></head><body></body></html>",
+        "noQuirksBodyHtml": "<script></script</script>"
       }
     },
     {
@@ -40657,8 +40667,8 @@
             ]
           }
         ],
-        "html": "<!DOCTYPE html><html><head><script><!--&lt;/script</script></head><body></body></html>",
-        "noQuirksBodyHtml": "<script><!--&lt;/script</script>"
+        "html": "<!DOCTYPE html><html><head><script><!--</script</script></head><body></body></html>",
+        "noQuirksBodyHtml": "<script><!--</script</script>"
       }
     },
     {
@@ -41089,8 +41099,8 @@
             ]
           }
         ],
-        "html": "<!DOCTYPE html><html><head><script><!--<script &lt;/script</script></head><body></body></html>",
-        "noQuirksBodyHtml": "<script><!--<script &lt;/script</script>"
+        "html": "<!DOCTYPE html><html><head><script><!--<script </script</script></head><body></body></html>",
+        "noQuirksBodyHtml": "<script><!--<script </script</script>"
       }
     },
     {
@@ -41137,8 +41147,8 @@
             ]
           }
         ],
-        "html": "<!DOCTYPE html><html><head><script><!--<script &lt;/scripta</script></head><body></body></html>",
-        "noQuirksBodyHtml": "<script><!--<script &lt;/scripta</script>"
+        "html": "<!DOCTYPE html><html><head><script><!--<script </scripta</script></head><body></body></html>",
+        "noQuirksBodyHtml": "<script><!--<script </scripta</script>"
       }
     },
     {
@@ -41473,8 +41483,8 @@
             ]
           }
         ],
-        "html": "<!DOCTYPE html><html><head><script><!--<script &lt;/script &lt;/script</script></head><body></body></html>",
-        "noQuirksBodyHtml": "<script><!--<script &lt;/script &lt;/script</script>"
+        "html": "<!DOCTYPE html><html><head><script><!--<script &lt;/script </script</script></head><body></body></html>",
+        "noQuirksBodyHtml": "<script><!--<script &lt;/script </script</script>"
       }
     },
     {
@@ -42090,8 +42100,8 @@
             ]
           }
         ],
-        "html": "<!DOCTYPE html><html><head><script><!--<script -->&lt;/script</script></head><body></body></html>",
-        "noQuirksBodyHtml": "<script><!--<script -->&lt;/script</script>"
+        "html": "<!DOCTYPE html><html><head><script><!--<script --></script</script></head><body></body></html>",
+        "noQuirksBodyHtml": "<script><!--<script --></script</script>"
       }
     },
     {
@@ -43363,7 +43373,7 @@
           }
         ],
         "html": "<!DOCTYPE html><html><head><noscript>&lt;!--&lt;noscript&gt;</noscript></head><body>--&gt;</body></html>",
-        "noQuirksBodyHtml": "<noscript><!--<noscript></noscript>--></noscript>"
+        "noQuirksBodyHtml": "<noscript><!--<noscript>&lt;/noscript>--></noscript>"
       }
     },
     {
@@ -43407,8 +43417,8 @@
             ]
           }
         ],
-        "html": "<!DOCTYPE html><html><head><noscript><!--<noscript></noscript>--></noscript></head><body></body></html>",
-        "noQuirksBodyHtml": "<noscript><!--<noscript></noscript>--></noscript>"
+        "html": "<!DOCTYPE html><html><head><noscript><!--<noscript>&lt;/noscript>--></noscript></head><body></body></html>",
+        "noQuirksBodyHtml": "<noscript><!--<noscript>&lt;/noscript>--></noscript>"
       }
     },
     {
@@ -43468,7 +43478,7 @@
           }
         ],
         "html": "<!DOCTYPE html><html><head><noscript>&lt;!--</noscript></head><body>X<noscript>--&gt;</noscript></body></html>",
-        "noQuirksBodyHtml": "<noscript><!--</noscript>X<noscript>--></noscript>"
+        "noQuirksBodyHtml": "<noscript><!--&lt;/noscript>X<noscript>--></noscript>"
       }
     },
     {
@@ -43512,8 +43522,8 @@
             ]
           }
         ],
-        "html": "<!DOCTYPE html><html><head><noscript><!--</noscript>X<noscript>--></noscript></head><body></body></html>",
-        "noQuirksBodyHtml": "<noscript><!--</noscript>X<noscript>--></noscript>"
+        "html": "<!DOCTYPE html><html><head><noscript><!--&lt;/noscript>X<noscript>--></noscript></head><body></body></html>",
+        "noQuirksBodyHtml": "<noscript><!--&lt;/noscript>X<noscript>--></noscript>"
       }
     },
     {
@@ -44537,8 +44547,8 @@
             ]
           }
         ],
-        "html": "<html><head><script>&lt;/SCRIPT</script></head><body></body></html>",
-        "noQuirksBodyHtml": "<script>&lt;/SCRIPT</script>"
+        "html": "<html><head><script></SCRIPT</script></head><body></body></html>",
+        "noQuirksBodyHtml": "<script></SCRIPT</script>"
       }
     },
     {
@@ -44839,8 +44849,8 @@
             ]
           }
         ],
-        "html": "<html><head><script>&lt;/script</script></head><body></body></html>",
-        "noQuirksBodyHtml": "<script>&lt;/script</script>"
+        "html": "<html><head><script></script</script></head><body></body></html>",
+        "noQuirksBodyHtml": "<script></script</script>"
       }
     },
     {
@@ -45324,8 +45334,8 @@
             ]
           }
         ],
-        "html": "<html><head><script><!--&lt;/script</script></head><body></body></html>",
-        "noQuirksBodyHtml": "<script><!--&lt;/script</script>"
+        "html": "<html><head><script><!--</script</script></head><body></body></html>",
+        "noQuirksBodyHtml": "<script><!--</script</script>"
       }
     },
     {
@@ -45729,8 +45739,8 @@
             ]
           }
         ],
-        "html": "<html><head><script><!--<script &lt;/script</script></head><body></body></html>",
-        "noQuirksBodyHtml": "<script><!--<script &lt;/script</script>"
+        "html": "<html><head><script><!--<script </script</script></head><body></body></html>",
+        "noQuirksBodyHtml": "<script><!--<script </script</script>"
       }
     },
     {
@@ -45774,8 +45784,8 @@
             ]
           }
         ],
-        "html": "<html><head><script><!--<script &lt;/scripta</script></head><body></body></html>",
-        "noQuirksBodyHtml": "<script><!--<script &lt;/scripta</script>"
+        "html": "<html><head><script><!--<script </scripta</script></head><body></body></html>",
+        "noQuirksBodyHtml": "<script><!--<script </scripta</script>"
       }
     },
     {
@@ -46089,8 +46099,8 @@
             ]
           }
         ],
-        "html": "<html><head><script><!--<script &lt;/script &lt;/script</script></head><body></body></html>",
-        "noQuirksBodyHtml": "<script><!--<script &lt;/script &lt;/script</script>"
+        "html": "<html><head><script><!--<script &lt;/script </script</script></head><body></body></html>",
+        "noQuirksBodyHtml": "<script><!--<script &lt;/script </script</script>"
       }
     },
     {
@@ -46578,8 +46588,8 @@
             ]
           }
         ],
-        "html": "<html><head><script><!--<script -->&lt;/script</script></head><body></body></html>",
-        "noQuirksBodyHtml": "<script><!--<script -->&lt;/script</script>"
+        "html": "<html><head><script><!--<script --></script</script></head><body></body></html>",
+        "noQuirksBodyHtml": "<script><!--<script --></script</script>"
       }
     },
     {
@@ -47787,7 +47797,7 @@
           }
         ],
         "html": "<html><head><noscript>&lt;!--&lt;noscript&gt;</noscript></head><body>--&gt;</body></html>",
-        "noQuirksBodyHtml": "<noscript><!--<noscript></noscript>--></noscript>"
+        "noQuirksBodyHtml": "<noscript><!--<noscript>&lt;/noscript>--></noscript>"
       }
     },
     {
@@ -47829,8 +47839,8 @@
             ]
           }
         ],
-        "html": "<html><head><noscript><!--<noscript></noscript>--></noscript></head><body></body></html>",
-        "noQuirksBodyHtml": "<noscript><!--<noscript></noscript>--></noscript>"
+        "html": "<html><head><noscript><!--<noscript>&lt;/noscript>--></noscript></head><body></body></html>",
+        "noQuirksBodyHtml": "<noscript><!--<noscript>&lt;/noscript>--></noscript>"
       }
     },
     {
@@ -47888,7 +47898,7 @@
           }
         ],
         "html": "<html><head><noscript>&lt;!--</noscript></head><body>X<noscript>--&gt;</noscript></body></html>",
-        "noQuirksBodyHtml": "<noscript><!--</noscript>X<noscript>--></noscript>"
+        "noQuirksBodyHtml": "<noscript><!--&lt;/noscript>X<noscript>--></noscript>"
       }
     },
     {
@@ -47930,8 +47940,8 @@
             ]
           }
         ],
-        "html": "<html><head><noscript><!--</noscript>X<noscript>--></noscript></head><body></body></html>",
-        "noQuirksBodyHtml": "<noscript><!--</noscript>X<noscript>--></noscript>"
+        "html": "<html><head><noscript><!--&lt;/noscript>X<noscript>--></noscript></head><body></body></html>",
+        "noQuirksBodyHtml": "<noscript><!--&lt;/noscript>X<noscript>--></noscript>"
       }
     },
     {
@@ -56506,8 +56516,8 @@
             ]
           }
         ],
-        "html": "<!DOCTYPE html><html><head><script type=\"text/x-foobar;baz\">X&lt;/SCRipt</script></head><body></body></html>",
-        "noQuirksBodyHtml": "<script type=\"text/x-foobar;baz\">X&lt;/SCRipt</script>"
+        "html": "<!DOCTYPE html><html><head><script type=\"text/x-foobar;baz\">X</SCRipt</script></head><body></body></html>",
+        "noQuirksBodyHtml": "<script type=\"text/x-foobar;baz\">X</SCRipt</script>"
       }
     },
     {
@@ -57740,8 +57750,8 @@
             ]
           }
         ],
-        "html": "<!DOCTYPE html><html><head></head><body><title>X</title><meta name=\"z\"><link rel=\"foo\"><style>\nx { content:\"&lt;/style\" } </style></body></html>",
-        "noQuirksBodyHtml": "<title>X</title><meta name=\"z\"><link rel=\"foo\"><style>\nx { content:\"&lt;/style\" } </style>"
+        "html": "<!DOCTYPE html><html><head></head><body><title>X</title><meta name=\"z\"><link rel=\"foo\"><style>\nx { content:\"</style\" } </style></body></html>",
+        "noQuirksBodyHtml": "<title>X</title><meta name=\"z\"><link rel=\"foo\"><style>\nx { content:\"</style\" } </style>"
       }
     },
     {
@@ -67808,7 +67818,7 @@
           }
         ],
         "html": "<html><head><noscript>&lt;!--</noscript></head><body>--&gt;</body></html>",
-        "noQuirksBodyHtml": "<noscript><!--</noscript>--></noscript>"
+        "noQuirksBodyHtml": "<noscript><!--&lt;/noscript>--></noscript>"
       }
     },
     {
@@ -67850,8 +67860,8 @@
             ]
           }
         ],
-        "html": "<html><head><noscript><!--</noscript>--></noscript></head><body></body></html>",
-        "noQuirksBodyHtml": "<noscript><!--</noscript>--></noscript>"
+        "html": "<html><head><noscript><!--&lt;/noscript>--></noscript></head><body></body></html>",
+        "noQuirksBodyHtml": "<noscript><!--&lt;/noscript>--></noscript>"
       }
     }
   ],

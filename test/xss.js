@@ -278,12 +278,6 @@ exports.rawContentIsEscapedOnceAParserMayLeaveTheTree = async function () {
     // <mglyph> is read at the <mtext>, where it stays MathML.
     el(MATHML, 'math', [el(MATHML, 'mtext', [el(HTML_ELEMENT, 'p', [
       el(HTML_ELEMENT, 'div'), el(MATHML, 'mglyph', [STYLE])])])]),
-    el(MATHML, 'math', [el(MATHML, 'mtext', [el(HTML_ELEMENT, 'textarea', [
-      el(HTML_ELEMENT, 'textarea'), el(MATHML, 'mglyph', [STYLE])])])]),
-    // The inner <title> ends the HTML one early and its stray </title> then
-    // closes the SVG <title>.
-    el(SVG, 'svg', [el(SVG, 'title', [
-      el(HTML_ELEMENT, 'title', [el(HTML_ELEMENT, 'title')]), STYLE])]),
     // A <form> inside a form is ignored, its stray </form> closes the foreign
     // one.
     el(HTML_ELEMENT, 'form', [el(SVG, 'svg', [el(SVG, 'form', [
@@ -292,11 +286,6 @@ exports.rawContentIsEscapedOnceAParserMayLeaveTheTree = async function () {
     // closes the outer one.
     el(MATHML, 'math', [el(MATHML, 'mglyph', [el(MATHML, 'mtext', [
       el(MATHML, 'mglyph', [el(HTML_ELEMENT, 'b')]), STYLE])])]),
-    // The inner <noembed> ends the outer one, whose text the <svg> start tag
-    // was part of, so the </svg> after it closes the <svg> around.
-    el(SVG, 'svg', [el(SVG, 'svg', [el(SVG, 'foreignObject', [
-      el(HTML_ELEMENT, 'noembed', [el(SVG, 'svg', [el(HTML_ELEMENT, 'noembed')]),
-        STYLE])])])]),
     // <div> closes the <p> and the <a> in it, so the stray </a> reaches the
     // <foreignObject> and closes the SVG <a> around it.
     el(SVG, 'svg', [el(SVG, 'a', [el(SVG, 'foreignObject', [
@@ -341,6 +330,37 @@ exports.rawContentIsEscapedOnceAParserMayLeaveTheTree = async function () {
     const { html, style } = serializeStyleTree(tree);
     html.should.containEql(serialized);
     style.outerHTML.should.equal(serialized);
+    (await alertFired(html)).should.be.false('alert fired for: ' + html);
+  }
+
+  // A nested <textarea> no longer ends the outer one: its closing tag is
+  // escaped in the serialized children of the outer element, so a parser
+  // reads all of it as raw text instead of breaking out of the element.
+  {
+    const { html } = serializeStyleTree(el(MATHML, 'math', [el(MATHML, 'mtext',
+      [el(HTML_ELEMENT, 'textarea', [el(HTML_ELEMENT, 'textarea'),
+        el(MATHML, 'mglyph', [STYLE])])])]));
+    html.should.containEql('<textarea>&lt;textarea>&lt;/textarea>');
+    (await alertFired(html)).should.be.false('alert fired for: ' + html);
+  }
+
+  // The same for a nested HTML <title> in an SVG one.
+  {
+    const { html } = serializeStyleTree(el(SVG, 'svg', [el(SVG, 'title', [
+      el(HTML_ELEMENT, 'title', [el(HTML_ELEMENT, 'title')]), STYLE])]));
+    html.should.containEql('&lt;title>&lt;title>&lt;/title>&lt;/title>');
+    (await alertFired(html)).should.be.false('alert fired for: ' + html);
+  }
+
+  // And for a nested <noembed>, asserted in the context of its escaped
+  // serialized children.
+  {
+    const { html } = serializeStyleTree(el(SVG, 'svg', [el(SVG, 'svg', [
+      el(SVG, 'foreignObject', [
+        el(HTML_ELEMENT, 'noembed', [el(SVG, 'svg', [
+          el(HTML_ELEMENT, 'noembed')]), STYLE])])])]));
+    html.should.containEql(
+      '<noembed>&lt;svg>&lt;noembed>&lt;/noembed>&lt;/svg>&lt;style>');
     (await alertFired(html)).should.be.false('alert fired for: ' + html);
   }
 
@@ -1954,4 +1974,259 @@ exports.textRunSerializationIsReentrant = function () {
     element.appendChild(document.createTextNode('c'));
     element.serialize().should.equal('ab<br>c');
   }
+};
+
+exports.nestedElementClosingTagDoesNotEndFallbackRawText = async function () {
+  // A nested element of the same tag name serializes its own closing tag
+  // into the content of the outer fallback raw-content element. Unless the
+  // closing tag is escaped, a parser reads it as the end of the outer
+  // element, and the markup after it becomes live.
+  const fallbackTags = ['noscript', 'iframe', 'noembed', 'noframes'];
+
+  for (const tag of fallbackTags) {
+    const document = domino.createDocument('');
+    const outer = document.createElement(tag);
+    outer.appendChild(document.createElement(tag));
+    const script = outer.appendChild(document.createElement('script'));
+    script.textContent = 'alert(1)';
+    document.body.appendChild(outer);
+
+    const serialized = document.body.serialize();
+    serialized.should.equal(
+      `<${tag}><${tag}>&lt;/${tag}><script>alert(1)</script></${tag}>`);
+
+    const html = document.serialize();
+    (await alertFired(html)).should.be.false('alert fired for: ' + html);
+  }
+};
+
+exports.nestedElementClosingTagDoesNotEndEscapableRawText = async function () {
+  // The same for the escapable raw-text elements <textarea> and <title>:
+  // their text content is escaped, but the serialized markup of a nested
+  // element child is not text, and its closing tag must not end the outer
+  // element early either.
+  const escapableTags = ['textarea', 'title'];
+
+  for (const tag of escapableTags) {
+    const document = domino.createDocument('');
+    const outer = document.createElement(tag);
+    outer.appendChild(document.createElement(tag));
+    const script = outer.appendChild(document.createElement('script'));
+    script.textContent = 'alert(1)';
+    document.body.appendChild(outer);
+
+    const serialized = document.body.serialize();
+    serialized.should.equal(
+      `<${tag}><${tag}>&lt;/${tag}><script>alert(1)</script></${tag}>`);
+
+    const html = document.serialize();
+    (await alertFired(html)).should.be.false('alert fired for: ' + html);
+  }
+};
+
+exports.deeplyNestedElementClosingTagDoesNotEndFallbackRawText = async function () {
+  // The closing tag of a nested element ends the outer raw-text element no
+  // matter how deep in its content it is serialized, so it is escaped when
+  // the outer element is serialized, wherever it appears in between.
+  const document = domino.createDocument('');
+  const outer = document.createElement('noscript');
+  const div = outer.appendChild(document.createElement('div'));
+  div.appendChild(document.createElement('noscript'));
+  const script = div.appendChild(document.createElement('script'));
+  script.textContent = 'alert(1)';
+  document.body.appendChild(outer);
+
+  const serialized = document.body.serialize();
+  serialized.should.equal(
+    '<noscript><div><noscript>&lt;/noscript><script>alert(1)</script></div></noscript>');
+
+  const html = document.serialize();
+  (await alertFired(html)).should.be.false('alert fired for: ' + html);
+};
+
+exports.fallbackRawTextChildElementMarkupIsPreserved = function () {
+  // Escaping matching closing tags must not affect the child element markup
+  // that fallback raw-content elements intentionally preserve: other end
+  // tags in it are not closing tags of the outer element.
+  const document = domino.createDocument('');
+  const noscript = document.createElement('noscript');
+  const img = noscript.appendChild(document.createElement('img'));
+  img.setAttribute('src', 'x');
+  const div = noscript.appendChild(document.createElement('div'));
+  div.textContent = 'hello';
+  document.body.appendChild(noscript);
+
+  document.body
+    .serialize()
+    .should.equal('<noscript><img src="x"><div>hello</div></noscript>');
+};
+
+exports.crossNestedFallbackRawTextDoesNotDoubleEscape = async function () {
+  // An <iframe> inside a <noscript> inside an <iframe>: the inner closing
+  // tag matches the outermost raw-text element, so it is escaped exactly
+  // once, at the level where the inner element is serialized into it, and
+  // the outer serialization does not escape it a second time.
+  const document = domino.createDocument('');
+  const outer = document.createElement('iframe');
+  const noscript = outer.appendChild(document.createElement('noscript'));
+  noscript.appendChild(document.createElement('iframe'));
+  const script = noscript.appendChild(document.createElement('script'));
+  script.textContent = 'alert(1)';
+  document.body.appendChild(outer);
+
+  const serialized = document.body.serialize();
+  serialized.should.equal(
+    '<iframe><noscript><iframe>&lt;/iframe><script>alert(1)</script></noscript></iframe>');
+
+  const html = document.serialize();
+  (await alertFired(html)).should.be.false('alert fired for: ' + html);
+};
+
+exports.crossNestedEscapableAndFallbackRawText = async function () {
+  // The same across the two raw-content families: a <noscript> whose markup
+  // reaches an outer <textarea> still has its closing tag escaped, and vice
+  // versa.
+  const document = domino.createDocument('');
+  const textarea = document.createElement('textarea');
+  const noscript = textarea.appendChild(document.createElement('noscript'));
+  noscript.appendChild(document.createElement('textarea'));
+  const script = noscript.appendChild(document.createElement('script'));
+  script.textContent = 'alert(1)';
+  document.body.appendChild(textarea);
+
+  const serialized = document.body.serialize();
+  serialized.should.equal(
+    '<textarea><noscript><textarea>&lt;/textarea><script>alert(1)</script></noscript></textarea>');
+
+  const html = document.serialize();
+  (await alertFired(html)).should.be.false('alert fired for: ' + html);
+};
+
+exports.mixedCaseNestedElementClosingTagIsEscaped = async function () {
+  // createElementNS preserves the case of the tag name, and a parser
+  // ASCII-case-insensitively reads the closing tag regardless, so the
+  // escaping has to match mixed-case tag names as well.
+  const document = domino.createDocument('');
+  const outer = document.createElementNS('http://www.w3.org/1999/xhtml', 'NoScRiPt');
+  outer.appendChild(document.createElementNS('http://www.w3.org/1999/xhtml', 'nOsCrIpT'));
+  const script = outer.appendChild(document.createElement('script'));
+  script.textContent = 'alert(1)';
+  document.body.appendChild(outer);
+
+  const serialized = document.body.serialize();
+  serialized.should.equal(
+    '<NoScRiPt><nOsCrIpT>&lt;/nOsCrIpT><script>alert(1)</script></NoScRiPt>');
+
+  const html = document.serialize();
+  (await alertFired(html)).should.be.false('alert fired for: ' + html);
+};
+
+exports.prefixSharingCustomElementClosingTagIsNotEscaped = function () {
+  // `<noscript-banner>` shares a prefix with `<noscript>`, but its closing
+  // tag is not a closing tag of `<noscript>`: an end tag name must be
+  // followed by a delimiter, so the custom element's markup is preserved.
+  const document = domino.createDocument('');
+  const noscript = document.createElement('noscript');
+  const banner = noscript.appendChild(document.createElement('noscript-banner'));
+  banner.textContent = 'hello';
+  document.body.appendChild(noscript);
+
+  document.body
+    .serialize()
+    .should.equal('<noscript><noscript-banner>hello</noscript-banner></noscript>');
+};
+
+exports.innerHTMLEscapesNestedElementClosingTag = async function () {
+  // `innerHTML` serializes the children without serializing the parent
+  // element itself, so it applies the same closing-tag escaping as the
+  // serialization of the whole element.
+  const document = domino.createDocument('');
+  const outer = document.createElement('noscript');
+  outer.appendChild(document.createElement('noscript'));
+  const script = outer.appendChild(document.createElement('script'));
+  script.textContent = 'alert(1)';
+  document.body.appendChild(outer);
+
+  outer.innerHTML.should.equal(
+    '<noscript>&lt;/noscript><script>alert(1)</script>');
+
+  // Exercise `outer.innerHTML` directly: wrapped in the outer element, a
+  // parser must read it as raw text without the nested closing tag ending
+  // it early.
+  (await alertFired('<noscript>' + outer.innerHTML + '</noscript>'))
+    .should.be.false('alert fired for innerHTML of: ' + outer.outerHTML);
+};
+
+exports.dangerouslySetInnerHTMLEscapesNestedElementClosingTag = async function () {
+  // Raw markup stored through `dangerouslySetInnerHTML` is serialized back
+  // verbatim, so the enclosing raw-content escaping applies to it as well.
+  const document = domino.createDocument('');
+  const outer = document.createElement('noscript');
+  outer.dangerouslySetInnerHTML = '<noscript></noscript><script>alert(1)</script>';
+  document.body.appendChild(outer);
+
+  outer.innerHTML.should.equal(
+    '<noscript>&lt;/noscript><script>alert(1)</script>');
+
+  (await alertFired('<noscript>' + outer.innerHTML + '</noscript>'))
+    .should.be.false('alert fired for innerHTML of: ' + outer.outerHTML);
+};
+
+exports.nestedIframeInnerHTMLEscapesBothClosingTags = function () {
+  // Inside a <noscript> inside an <iframe>, `innerHTML` escapes the closing
+  // tags of both raw-content ancestors.
+  const document = domino.createDocument('');
+  const iframe = document.createElement('iframe');
+  const noscript = iframe.appendChild(document.createElement('noscript'));
+  noscript.appendChild(document.createElement('iframe'));
+  document.body.appendChild(iframe);
+
+  noscript.innerHTML.should.equal('<iframe>&lt;/iframe>');
+};
+
+exports.nestedRawTextSplitTextNodeStillBreaksOut = function () {
+  // Splitting the nested closing tag across sibling text nodes does not
+  // bypass the escaping: the serializer sees the element, not the text.
+  const document = domino.createDocument('');
+  const noscript = document.createElement('noscript');
+  noscript.appendChild(document.createTextNode('a</nosc'));
+  noscript.appendChild(document.createTextNode('ript>b'));
+  document.body.appendChild(noscript);
+
+  noscript.innerHTML.should.equal('a&lt;/noscript&gt;b');
+};
+
+exports.rawTextOuterHTMLAndInnerHTMLInForeignContent = async function () {
+  // The serialized children of an HTML raw-text element inside <svg> or
+  // <math> get the full `<` escaping, and `innerHTML` agrees with
+  // `outerHTML` on it.
+  const document = domino.createDocument('');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const desc = document.createElementNS('http://www.w3.org/2000/svg', 'desc');
+  const style = document.createElement('style');
+  style.appendChild(document.createElement('style'));
+  desc.appendChild(style);
+  svg.appendChild(desc);
+  document.body.appendChild(svg);
+
+  style.outerHTML.should.equal('<style>&lt;style>&lt;/style></style>');
+  style.innerHTML.should.equal('&lt;style>&lt;/style>');
+
+  (await alertFired(document.serialize()))
+    .should.be.false('alert fired for foreign raw text');
+};
+
+exports.nonHtmlNamespaceInnerHTMLEscapesNestedClosingTag = function () {
+  // The tag check is on the serialized tag name, not the HTML namespace: a
+  // non-HTML element that serializes as `noscript` gets the same escaping,
+  // and inside its SVG ancestors the foreign-content escalation escapes all
+  // of its markup.
+  const document = domino.createDocument('');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const noscript = document.createElementNS('http://www.w3.org/2000/svg', 'noscript');
+  noscript.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'noscript'));
+  svg.appendChild(noscript);
+  document.body.appendChild(svg);
+
+  noscript.innerHTML.should.equal('&lt;noscript>&lt;/noscript>');
 };

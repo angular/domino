@@ -57,6 +57,10 @@ var NO_ESCAPE_FALLBACK = {
   noframes: true,
   noscript: true
 };
+var ESCAPABLE_RAW = {
+  textarea: true,
+  title: true
+};
 
 var localname = function(namestring) {
   return namestring.replace(/^(svg|math|xlink|xml|xmlns) /, '');
@@ -138,11 +142,35 @@ var serialize_doc = function(filename, fragment, doc) {
         }
       } else {
         if (old.ns === namespace('html') &&
-            NO_ESCAPE[old.tag] &&
-            !NO_ESCAPE_FALLBACK[old.tag] &&
+            (NO_ESCAPE[old.tag] || ESCAPABLE_RAW[old.tag]) &&
             old.contentStart !== undefined) {
-          result = result.slice(0, old.contentStart) +
-              escapeMatchingClosingTag(result.slice(old.contentStart), old.tag);
+          var content = result.slice(old.contentStart);
+          var escaped = escapeMatchingClosingTag(content, old.tag);
+          // Nested element markup inside a raw-content ancestor can end the
+          // ancestor early, so its closing tag is escaped as well.
+          for (var i = 0; i < stack.length; i++) {
+            var anc = stack[i];
+            if (anc.ns === namespace('html') && anc.tag !== old.tag &&
+                (NO_ESCAPE[anc.tag] || ESCAPABLE_RAW[anc.tag])) {
+              escaped = escapeMatchingClosingTag(escaped, anc.tag);
+            }
+          }
+          // Read as foreign content, the end tags that this escapes are real
+          // ones of nested elements; read as raw text, they would end it. The
+          // text in it is escaped already, so escape all of its markup.
+          var inForeign = stack.some(function(e) {
+            return e.tag === 'svg' || e.tag === 'math';
+          });
+          if (escaped !== content && inForeign) {
+            escaped = content.replace(/</g, '&lt;');
+          }
+          // Read as raw text, `<!--<script` puts a <script> in a state where
+          // its end tag doesn't end it, so that it swallows the end tags of
+          // the foreign elements around it.
+          if (old.tag === 'script' && escaped.includes('<!--') && inForeign) {
+            escaped = escaped.replace(/</g, '&lt;');
+          }
+          result = result.slice(0, old.contentStart) + escaped;
         }
         result += '</' + old.tag + '>';
       }
@@ -168,10 +196,12 @@ var serialize_doc = function(filename, fragment, doc) {
     });
   };
   var escapeAttr = function(s) {
-    return s.replace(/[&"\u00A0]/g, function(c) {
+    return s.replace(/[&"<>\u00A0]/g, function(c) {
       switch(c) {
       case '&': return '&amp;';
       case '"': return '&quot;';
+      case '<': return '&lt;';
+      case '>': return '&gt;';
       case '\u00A0': return '&nbsp;';
       }
     });
@@ -184,8 +214,13 @@ var serialize_doc = function(filename, fragment, doc) {
     if (!s.toLowerCase().includes(parentClosingTag)) {
       return s;
     }
+    // A closing tag only ends a raw-text element when the tag name is
+    // followed by an HTML end-of-tag delimiter (tab, line feed, form feed,
+    // carriage return, space, `/`, or `>`), so the lookahead keeps the
+    // closing tags of prefix-sharing custom elements intact.
+    // https://html.spec.whatwg.org/multipage/parsing.html#end-tag-open-state
     return s.replace(
-        new RegExp(escapeRegExp(parentClosingTag), 'ig'),
+        new RegExp(escapeRegExp(parentClosingTag) + '(?=[\\t\\n\\f\\r />])', 'ig'),
         function(m) { return '&lt;' + m.slice(1); });
   };
   var findCommentEnd = function(s, index) {
@@ -199,9 +234,21 @@ var serialize_doc = function(filename, fragment, doc) {
     var match = /--!?>/.exec(s.slice(index));
     return match && match[0] === '-->' ? index + match.index + 3 : -1;
   };
-  var escapeFallbackRawText = function(s, parentTag) {
+  var escapeFallbackRawText = function(s, parentTag, stack) {
     var result = '';
     var index = 0;
+
+    var escapeSlice = function(slice) {
+      var out = escapeMatchingClosingTag(slice, parentTag);
+      for (var i = 0; i < stack.length; i++) {
+        var anc = stack[i];
+        if (anc.ns === namespace('html') && anc.tag !== parentTag &&
+            (NO_ESCAPE[anc.tag] || ESCAPABLE_RAW[anc.tag])) {
+          out = escapeMatchingClosingTag(out, anc.tag);
+        }
+      }
+      return out;
+    };
 
     while (index < s.length) {
       var commentStart = s.indexOf('<!--', index);
@@ -218,7 +265,7 @@ var serialize_doc = function(filename, fragment, doc) {
         break;
       }
 
-      result += escapeMatchingClosingTag(s.slice(commentStart, commentEnd), parentTag);
+      result += escapeSlice(s.slice(commentStart, commentEnd));
       index = commentEnd;
     }
 
@@ -315,13 +362,24 @@ var serialize_doc = function(filename, fragment, doc) {
         return e.tag === 'svg' || e.tag === 'math';
       });
       result += obj.no_escape && !inForeignContent
-        ? (NO_ESCAPE_FALLBACK[stack_top().tag] ? escapeFallbackRawText(text, stack_top().tag) : text)
+        ? (NO_ESCAPE_FALLBACK[stack_top().tag] ? escapeFallbackRawText(text, stack_top().tag, stack) : text)
         : escape(text);
       stack_top().children.push(obj);
       continue;
     }
     if (comment !== undefined) {
-      result += '<!--' + comment + '-->';
+      // A `</tag` inside comment data still ends a raw-content ancestor.
+      var commentData = comment;
+      if (commentData.includes('</')) {
+        for (var ci = 0; ci < stack.length; ci++) {
+          var anc = stack[ci];
+          if (anc.ns === namespace('html') &&
+              (NO_ESCAPE[anc.tag] || ESCAPABLE_RAW[anc.tag])) {
+            commentData = escapeMatchingClosingTag(commentData, anc.tag);
+          }
+        }
+      }
+      result += '<!--' + commentData + '-->';
       props.comment = true;
       stack_top().children.push({ comment: comment });
       continue;
@@ -335,7 +393,19 @@ var serialize_doc = function(filename, fragment, doc) {
       continue;
     }
     if (processing !== undefined) {
-      result += '<?' + processing + '>';
+      // Same for processing-instruction data, escaped before the `>`
+      // rewriting of its content.
+      var pi = processing;
+      if (pi.includes('</')) {
+        for (var pi_i = 0; pi_i < stack.length; pi_i++) {
+          var pi_anc = stack[pi_i];
+          if (pi_anc.ns === namespace('html') &&
+              (NO_ESCAPE[pi_anc.tag] || ESCAPABLE_RAW[pi_anc.tag])) {
+            pi = escapeMatchingClosingTag(pi, pi_anc.tag);
+          }
+        }
+      }
+      result += '<?' + pi + '>';
       props.processing = true;
       stack_top().children.push({ processing: processing });
       continue;
