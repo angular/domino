@@ -396,3 +396,81 @@ exports.parseAlgorithm.attributeNames = {
     });
   }
 };
+
+exports.parseAlgorithm.activeFormattingReconstruction = {
+  'bounds active formatting element reconstruction on mis-nested markup': function() {
+    // Each <p> reconstructs the <b> left open by the previous one, so the tree
+    // used to grow quadratically and exhaust the heap of a long-lived server.
+    var html = '';
+    for (var i = 0; i < 2000; i++) {
+      html += '<p><b a' + i + '></p>';
+    }
+    var out = domino.createDocument(html).serialize();
+    assert.ok(out.length < 2 * 1024 * 1024, 'bounded output, got ' + out.length);
+    // Parsing still reaches the last paragraph.
+    assert.ok(out.indexOf('<p><b a1999=""></b></p>') !== -1);
+
+    // The same document parsed in chunks produces the same tree.
+    var parser = domino.createIncrementalHTMLParser();
+    for (var j = 0; j < html.length; j += 64) {
+      parser.write(html.slice(j, j + 64));
+    }
+    parser.end();
+    assert.strictEqual(parser.process(), false);
+    assert.strictEqual(parser.document().serialize(), out);
+  },
+
+  'bounds the active formatting element list on unclosed formatting tags': function() {
+    // <i /> is not self-closing, so every icon stays in the active formatting
+    // list and every later <li> scans and clones it. A long list used to make
+    // parsing quadratic in time even when the output was small.
+    var html = '<ul>';
+    for (var i = 0; i < 2000; i++) {
+      html += '<li><i class="icon-' + i + '" /> Item ' + i + '</li>';
+    }
+    html += '</ul>';
+    var out = domino.createDocument(html).serialize();
+    assert.ok(out.length < 4 * 1024 * 1024, 'bounded output, got ' + out.length);
+    assert.ok(out.indexOf('Item 1999') !== -1);
+
+    // The list itself is capped: push() drops the oldest non-marker entry.
+    var afe = new ActiveFormattingElements();
+    for (var j = 0; j < 1000; j++) {
+      afe.push({
+        localName: 'i',
+        _numattrs: 1,
+        hasAttribute: function() { return false; },
+        getAttribute: function() { return ''; },
+      }, [['class', 'icon-' + j]]);
+    }
+    assert.strictEqual(afe.list.length, 256);
+    assert.strictEqual(afe.attrs.length, 256);
+  },
+
+  'counts cloned attributes in the formatting reconstruction budget': function() {
+    // One formatting element with many attributes, reconstructed once per
+    // paragraph: the budget counts the copies, not only the elements.
+    var attrs = '';
+    for (var i = 0; i < 1500; i++) attrs += ' a' + i;
+    var html = '<p><b' + attrs + '></p>';
+    for (var j = 0; j < 750; j++) html += '<p>a</p>';
+    var out = domino.createDocument(html).serialize();
+    assert.ok(out.length < 2 * 1024 * 1024, 'bounded output, got ' + out.length);
+  },
+
+  'keeps active formatting element reconstruction for normal markup': function() {
+    assert.strictEqual(
+      domino.createDocument('<p><b>1</p><p>2').body.innerHTML,
+      '<p><b>1</b></p><p><b>2</b></p>',
+    );
+    // A normal list of 150 items with <i class="icon-0" /> (not self-closing)
+    // is fully reconstructed, as in a browser.
+    var html = '<ul>';
+    for (var i = 0; i < 150; i++) html += '<li><i class="icon-' + i + '" /> Item ' + i + '</li>';
+    html += '</ul>';
+    var out = domino.createDocument(html).body.innerHTML;
+    var last = out.slice(out.lastIndexOf('<li>'));
+    var count = last.split('<i ').length - 1;
+    assert.strictEqual(count, 150, 'last item has 150 icons, got ' + count);
+  }
+};
