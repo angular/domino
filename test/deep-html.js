@@ -294,3 +294,245 @@ exports.paragraphScope = {
     assert.strictEqual(stack.inButtonScope('html'), true);
   }
 };
+
+exports.deepScope = {
+  'compares a node with its direct parent and children': function() {
+    var doc = domino.createDocument();
+    var a = doc.createElement('div');
+    var b = doc.createElement('span');
+    var c = doc.createElement('i');
+    var d = doc.createElement('b');
+    doc.body.appendChild(a);
+    a.appendChild(b);
+    b.appendChild(c);
+    doc.body.appendChild(d);
+    // DOCUMENT_POSITION_FOLLOWING (4) + CONTAINED_BY (16),
+    // DOCUMENT_POSITION_PRECEDING (2) + CONTAINS (8).
+    assert.strictEqual(a.compareDocumentPosition(b), 4 + 16);
+    assert.strictEqual(b.compareDocumentPosition(a), 2 + 8);
+    assert.strictEqual(a.compareDocumentPosition(c), 4 + 16);
+    assert.strictEqual(c.compareDocumentPosition(a), 2 + 8);
+    assert.strictEqual(a.compareDocumentPosition(d), 4);
+    assert.strictEqual(d.compareDocumentPosition(a), 2);
+    assert.strictEqual(a.compareDocumentPosition(a), 0);
+    assert.strictEqual(a.contains(c), true);
+    assert.strictEqual(c.contains(a), false);
+    assert.strictEqual(a.contains(d), false);
+  },
+
+  'compares every parent and child of a deep subtree': function() {
+    var doc = domino.createDocument();
+    var tree = deepTree(doc, 20000);
+    doc.body.appendChild(tree.root);
+    assert.strictEqual(tree.root.contains(tree.leaf), true);
+    var parent = tree.root;
+    var count = 0;
+    while (parent.firstChild) {
+      var child = parent.firstChild;
+      // Without the parent/child fast path every check is O(depth), so this
+      // walk is quadratic and exceeds the test timeout.
+      assert.strictEqual(parent.compareDocumentPosition(child), 4 + 16);
+      assert.strictEqual(child.compareDocumentPosition(parent), 2 + 8);
+      parent = child;
+      count++;
+    }
+    assert.strictEqual(count, 19999);
+    assert.strictEqual(parent, tree.leaf);
+  },
+
+  'does not scan a deep stack for an HTML tag that is not open': function() {
+    var Stack = require('../lib/HTMLParser').ElementStack;
+    var stack = new Stack();
+    var reads = 0;
+    var element = {
+      namespaceURI: 'http://www.w3.org/1999/xhtml',
+      get localName() { reads++; return 'rt'; }
+    };
+    for (var i = 0; i < 10000; i++) stack.push(element);
+    reads = 0;
+    assert.strictEqual(stack.inScope('ruby'), false);
+    assert.ok(reads < 32, 'an absent tag must not scan the deep stack, read ' + reads);
+  },
+
+  'keeps open tag counts accurate across stack mutations': function() {
+    var Stack = require('../lib/HTMLParser').ElementStack;
+    var doc = domino.createDocument();
+    var stack = new Stack();
+    var html = doc.createElement('html');
+    var ruby = doc.createElement('ruby');
+    var rt = doc.createElement('rt');
+    var svg = doc.createElementNS('http://www.w3.org/2000/svg', 'ruby');
+    stack.push(html);
+    assert.strictEqual(stack.inScope('ruby'), false);
+    stack.push(svg);
+    assert.strictEqual(stack.inScope('ruby'), false);
+    stack.push(ruby);
+    stack.push(rt);
+    assert.strictEqual(stack.inScope('ruby'), true);
+    assert.strictEqual(stack.contains('rt'), true);
+    stack.removeElement(ruby);
+    assert.strictEqual(stack.inScope('ruby'), false);
+    assert.strictEqual(stack.contains('rt'), true);
+    stack.push(ruby);
+    assert.strictEqual(stack.inScope('ruby'), true);
+    stack.truncate(2);
+    assert.strictEqual(stack.inScope('ruby'), false);
+    assert.strictEqual(stack.contains('rt'), false);
+    stack.pop();
+    assert.strictEqual(stack.inScope('html'), true);
+    stack.popTag('html');
+    assert.strictEqual(stack.contains('html'), false);
+  },
+
+  'parses deeply nested ruby annotation elements': function() {
+    var depth = 16000;
+    var doc = domino.createDocument('<rt>'.repeat(depth));
+    assert.strictEqual(doc.body.innerHTML,
+      '<rt>'.repeat(depth) + '</rt>'.repeat(depth));
+    assert.strictEqual(
+      domino.createDocument('<ruby><rb>a<rt>b<rtc>c</ruby>').body.innerHTML,
+      '<ruby><rb>a</rb><rt>b</rt><rtc>c</rtc></ruby>'
+    );
+  }
+};
+
+exports.deepScope2 = {
+  'checks scopes and list stops without reading a deep stack': function() {
+    var Stack = require('../lib/HTMLParser').ElementStack;
+    var stack = new Stack();
+    var reads = 0;
+    function fake(name) {
+      var element = {namespaceURI: 'http://www.w3.org/1999/xhtml'};
+      Object.defineProperty(element, 'localName', {
+        get: function() { reads++; return name; }
+      });
+      return element;
+    }
+    var html = fake('html');
+    stack.push(html);
+    var div = fake('div');
+    for (var i = 0; i < 10000; i++) stack.push(div);
+    reads = 0;
+    assert.strictEqual(stack.contains('template'), false);
+    assert.strictEqual(stack.inScope('body'), false);
+    assert.strictEqual(stack.inScope('button'), false);
+    assert.strictEqual(stack.inListItemScope('li'), false);
+    assert.strictEqual(stack.inTableScope('table'), false);
+    assert.strictEqual(stack.elementTypeInScope(domino.impl.HTMLHeadingElement), false);
+    assert.strictEqual(stack.lastInsertionModeCandidate(), html);
+    assert.strictEqual(stack.lastListItemStop(), html);
+    assert.ok(reads < 32, 'scope checks read the deep stack ' + reads);
+  },
+
+  'keeps scope tracking accurate across mutations and barriers': function() {
+    var Stack = require('../lib/HTMLParser').ElementStack;
+    var doc = domino.createDocument();
+    var stack = new Stack();
+    var html = doc.createElement('html');
+    var body = doc.createElement('body');
+    var li = doc.createElement('li');
+    var div = doc.createElement('div');
+    var table = doc.createElement('table');
+    var heading = doc.createElement('h1');
+    var template = doc.createElement('template');
+    var b = doc.createElement('b');
+    stack.push(html);
+    stack.push(body);
+    stack.push(li);
+    for (var i = 0; i < 1000; i++) stack.push(div);
+    assert.strictEqual(stack.lastListItemStop(), li);
+    assert.strictEqual(stack.inListItemScope('li'), true);
+    assert.strictEqual(stack.inScope('body'), true);
+    assert.strictEqual(stack.elementTypeInScope(domino.impl.HTMLHeadingElement), false);
+
+    stack.push(table);
+    assert.strictEqual(stack.lastListItemStop(), table);
+    assert.strictEqual(stack.inListItemScope('li'), false);
+    assert.strictEqual(stack.inScope('body'), false);
+    assert.strictEqual(stack.lastInsertionModeCandidate(), table);
+    stack.push(heading);
+    assert.strictEqual(stack.elementTypeInScope(domino.impl.HTMLHeadingElement), true);
+    stack.push(template);
+    assert.strictEqual(stack.elementTypeInScope(domino.impl.HTMLHeadingElement), false);
+    assert.strictEqual(stack.inScope('body'), false);
+
+    stack.removeElement(template);
+    assert.strictEqual(stack.elementTypeInScope(domino.impl.HTMLHeadingElement), true);
+    assert.strictEqual(stack.lastListItemStop(), heading);
+    stack.removeElement(table);
+    assert.strictEqual(stack.inScope('body'), true);
+    assert.strictEqual(stack.inListItemScope('li'), true);
+    assert.strictEqual(stack.lastListItemStop(), heading);
+    assert.strictEqual(stack.lastInsertionModeCandidate(), body);
+
+    stack.insertElementAt(2, b);
+    assert.strictEqual(stack.elements[2], b);
+    assert.strictEqual(stack.contains('b'), true);
+    assert.strictEqual(stack.inListItemScope('li'), true);
+    stack.removeElement(b);
+    assert.strictEqual(stack.contains('b'), false);
+    assert.strictEqual(stack.elements[2], li);
+
+    var dd = doc.createElement('dd');
+    stack.push(dd);
+    assert.strictEqual(stack.lastListItemStop(), dd);
+    assert.strictEqual(stack.lastInsertionModeCandidate(), body);
+    stack.pop();
+    assert.strictEqual(stack.lastListItemStop(), heading);
+    stack.pop(); // heading
+    assert.strictEqual(stack.lastListItemStop(), li);
+    stack.truncate(3);
+    assert.strictEqual(stack.lastListItemStop(), li);
+    assert.strictEqual(stack.lastInsertionModeCandidate(), body);
+    assert.strictEqual(stack.inScope('body'), true);
+  },
+
+  'closes list items across deep address/div/p ancestors': function() {
+    var doc = domino.createDocument(
+      '<div>'.repeat(1000) + '<li>' + '<div>'.repeat(1000) + '<li>x');
+    var items = doc.getElementsByTagName('li');
+    assert.strictEqual(items.length, 2);
+    assert.strictEqual(items[0].parentNode, items[1].parentNode);
+    assert.strictEqual(items[0].nextSibling, items[1]);
+    assert.strictEqual(items[1].textContent, 'x');
+    var node = items[0].firstChild, depth = 0;
+    while (node && node.tagName === 'DIV') {
+      depth++;
+      node = node.firstChild;
+    }
+    assert.strictEqual(depth, 1000);
+    assert.strictEqual(node, null);
+  }
+};
+
+exports.deepScope3 = {
+  'keeps indexes and top when a stack entry is replaced in place': function() {
+    var Stack = require('../lib/HTMLParser').ElementStack;
+    var doc = domino.createDocument();
+    var stack = new Stack();
+    var html = doc.createElement('html');
+    var body = doc.createElement('body');
+    var li = doc.createElement('li');
+    var div = doc.createElement('div');
+    var h2 = doc.createElement('h2');
+    var span = doc.createElement('span');
+    stack.push(html);
+    stack.push(body);
+    stack.push(li);
+    for (var i = 0; i < 1000; i++) stack.push(div);
+    stack.push(h2);
+    assert.strictEqual(stack.top, h2);
+    assert.strictEqual(stack.elementTypeInScope(domino.impl.HTMLHeadingElement), true);
+    assert.strictEqual(stack.lastListItemStop(), h2);
+    stack.replaceElementAt(stack.elements.length - 1, span);
+    assert.strictEqual(stack.top, span);
+    assert.strictEqual(stack.elements[stack.elements.length - 1], span);
+    assert.strictEqual(stack.contains('h2'), false);
+    assert.strictEqual(stack.contains('span'), true);
+    assert.strictEqual(stack.elementTypeInScope(domino.impl.HTMLHeadingElement), false);
+    assert.strictEqual(stack.lastListItemStop(), li);
+    assert.strictEqual(stack.lastInsertionModeCandidate(), body);
+    assert.strictEqual(stack.inListItemScope('li'), true);
+    assert.strictEqual(stack.inScope('body'), true);
+  }
+};
