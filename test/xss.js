@@ -712,6 +712,54 @@ exports.fallbackRawTextEscapesMarkupAfterComment = function () {
   return alertFired(html).should.eventually.be.false('alert fired after normal HTML reparse for: ' + html);
 };
 
+exports.fallbackRawTextEscapesMarkupInsideComment = async function () {
+  // The content of a comment in a text node is text of that node. Tooling
+  // that rewrites tags in the serialized HTML may not skip comments, and what
+  // it inserts next to a tag in there can end the element around the comment,
+  // which turns the rest of the comment into live markup.
+  const insertFallbackAfterLinks = (html) =>
+    html.replace(/<link\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi, (link) => `${link}<noscript>${link}</noscript>`);
+
+  for (const tag of ['noscript', 'iframe', 'noembed', 'noframes']) {
+    const payload = '<!--<link rel="stylesheet" href="styles.css"><img src=x onerror=alert(1)>-->';
+    const expected =
+      `<${tag}><!--&lt;link rel="stylesheet" href="styles.css"&gt;` +
+      `&lt;img src=x onerror=alert(1)&gt;--></${tag}>`;
+
+    const cuts = [payload.length, '<!--<li'.length, payload.length - 2];
+    for (const cut of cuts) {
+      const element = fallbackElementWithTextNodes(tag, [payload.slice(0, cut), payload.slice(cut)]);
+      element.ownerDocument.body.serialize().should.equal(expected);
+    }
+    insertFallbackAfterLinks(expected).should.equal(expected);
+  }
+
+  const noscript = fallbackElementWithTextNodes('noscript', [
+    '<!--<link rel="stylesheet" href="styles.css"><img src=x onerror=alert(1)>-->',
+  ]);
+  let html = insertFallbackAfterLinks(noscript.ownerDocument.serialize());
+  let alerted = await alertFired(html);
+  alerted.should.equal(false, 'alert fired for: ' + html);
+
+  // An <iframe> does not end at `</noscript>`, so that closing tag is not
+  // escaped as the one of an ancestor. A quote that is read as the start of
+  // an attribute value carries the tag past the comment and the <iframe>.
+  const iframe = fallbackElementWithTextNodes('iframe', [
+    '<!--<link rel=stylesheet href=styles.css title="</noscript><img src=x onerror=alert(1)>-->" ',
+  ]);
+  iframe.ownerDocument.body.serialize().should.equal(
+    '<iframe><!--&lt;link rel=stylesheet href=styles.css title="&lt;/noscript&gt;' +
+      '&lt;img src=x onerror=alert(1)&gt;-->" </iframe>',
+  );
+  html = insertFallbackAfterLinks(iframe.ownerDocument.serialize());
+  alerted = await alertFired(html);
+  alerted.should.equal(false, 'alert fired for: ' + html);
+
+  // A comment without markup round trips as it is.
+  fallbackElementWithTextNodes('noscript', ['a <!-- b & c --> d']).serialize()
+    .should.equal('a <!-- b & c --> d');
+};
+
 exports.fallbackRawTextEscapesMarkupAfterAbruptCommentClose = async function () {
   const cases = [
     {
@@ -765,7 +813,7 @@ exports.fallbackRawTextEscapesDangerousCurrentCloseInsideComment = function () {
 
   const html = document.body.serialize();
   html.should.equal(
-    '<noscript><!--&lt;/noscript><script>alert("comment_breakout")//</script>--></noscript>',
+    '<noscript><!--&lt;/noscript&gt;&lt;script&gt;alert("comment_breakout")//&lt;/script&gt;--></noscript>',
   );
 
   return alertFired(document.serialize()).should.eventually.be.false('alert fired for: ' + html);
@@ -779,7 +827,7 @@ exports.fallbackRawTextEscapesUppercaseCurrentCloseInsideComment = function () {
 
   const html = document.body.serialize();
   html.should.equal(
-    '<NOSCRIPT><!--&lt;/NOSCRIPT><script>alert("uppercase_comment_breakout")//</script>--></NOSCRIPT>',
+    '<NOSCRIPT><!--&lt;/NOSCRIPT&gt;&lt;script&gt;alert("uppercase_comment_breakout")//&lt;/script&gt;--></NOSCRIPT>',
   );
 
   return alertFired(document.serialize()).should.eventually.be.false('alert fired for: ' + html);
@@ -1897,7 +1945,8 @@ exports.fallbackRawTextEscapesCommentThatScriptDataLeavesOpen = async function (
   const noscript = fallbackElementWithTextNodes('noscript', ['<!--x--', '!><script>alert(1)</script>']);
   noscript.serialize().should.equal('&lt;!--x--!&gt;&lt;script&gt;alert(1)&lt;/script&gt;');
 
-  // A comment that `-->` ends leaves script data as well, so it is kept.
+  // A comment that `-->` ends leaves script data as well, so its delimiters
+  // are kept.
   const document = domino.createDocument('');
   const script = document.createElement('script');
   const scriptNoscript = document.createElement('noscript');
@@ -1905,7 +1954,7 @@ exports.fallbackRawTextEscapesCommentThatScriptDataLeavesOpen = async function (
   scriptNoscript.appendChild(document.createTextNode('--<script>-->'));
   script.appendChild(scriptNoscript);
   document.body.appendChild(script);
-  document.body.serialize().should.equal('<script><noscript><!--<script>--></noscript></script>');
+  document.body.serialize().should.equal('<script><noscript><!--&lt;script&gt;--></noscript></script>');
 };
 
 exports.fallbackRawTextEmitsEveryAdjacentTextNodeExactlyOnce = function () {
