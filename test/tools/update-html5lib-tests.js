@@ -199,7 +199,7 @@ var serialize_doc = function(filename, fragment, doc) {
     var match = /--!?>/.exec(s.slice(index));
     return match && match[0] === '-->' ? index + match.index + 3 : -1;
   };
-  var escapeFallbackRawText = function(s, parentTag) {
+  var escapeFallbackRawText = function(s) {
     var result = '';
     var index = 0;
 
@@ -218,7 +218,12 @@ var serialize_doc = function(filename, fragment, doc) {
         break;
       }
 
-      result += escapeMatchingClosingTag(s.slice(commentStart, commentEnd), parentTag);
+      // `<!-->` and `<!--->` are empty comments; any other one ends at `-->`.
+      var contentStart = commentStart + 4;
+      var contentEnd = commentEnd - contentStart < 3 ? contentStart : commentEnd - 3;
+      result += '<!--' +
+        s.slice(contentStart, contentEnd).replace(/</g, '&lt;').replace(/>/g, '&gt;') +
+        s.slice(contentEnd, commentEnd);
       index = commentEnd;
     }
 
@@ -315,7 +320,7 @@ var serialize_doc = function(filename, fragment, doc) {
         return e.tag === 'svg' || e.tag === 'math';
       });
       result += obj.no_escape && !inForeignContent
-        ? (NO_ESCAPE_FALLBACK[stack_top().tag] ? escapeFallbackRawText(text, stack_top().tag) : text)
+        ? (NO_ESCAPE_FALLBACK[stack_top().tag] ? escapeFallbackRawText(text) : text)
         : escape(text);
       stack_top().children.push(obj);
       continue;
